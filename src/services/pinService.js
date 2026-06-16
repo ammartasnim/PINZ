@@ -128,10 +128,22 @@ const removePin = async (id) => {
   return result.rows[0];
 };
 
+const fetchPinsByPackId = async (packId) => {
+  const query = `
+    SELECT id, label, price, thumbnail, img, description, is_public, pack_id
+    FROM pins
+    WHERE pack_id = $1
+    ORDER BY id DESC;
+  `;
+  const result = await pool.query(query, [packId]);
+  return result.rows;
+};
+
 module.exports = {
   fetchAllPublicPins,
   createNewPin,
   fetchPinById,
+  fetchPinsByPackId,
   // modifyPin,
   partialModifyPin,
   removePin

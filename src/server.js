@@ -4,6 +4,18 @@ const dotenv = require('dotenv');
 const pool = require('./config/db');
 
 const pinRoutes = require('./routes/pinRoutes');
+const pinPackRoutes = require('./routes/pinPackRoutes');
+const pinTagRoutes = require('./routes/pinTagRoutes');
+const userRoutes = require('./routes/userRoutes');
+const notificationPreferenceRoutes = require('./routes/notificationPreferenceRoutes');
+const cartRoutes = require('./routes/cartRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const pinLikeRoutes = require('./routes/pinLikeRoutes');
+const favoriteRoutes = require('./routes/favoriteRoutes');
+const commentRoutes = require('./routes/commentRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const contactEntryRoutes = require('./routes/contactEntryRoutes');
 
 dotenv.config();
 
@@ -15,6 +27,18 @@ app.use(cors());
 app.use(express.json()); // Allows parsing incoming JSON payloads
 
 app.use('/api/pins', pinRoutes);
+app.use('/api/packs', pinPackRoutes);
+app.use('/api/tags', pinTagRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/preferences', notificationPreferenceRoutes);
+app.use('/api/carts', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/likes', pinLikeRoutes);
+app.use('/api/favorites', favoriteRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/contact', contactEntryRoutes);
 
 // Base Sanity Check Route
 app.get('/api/health', async (req, res) => {

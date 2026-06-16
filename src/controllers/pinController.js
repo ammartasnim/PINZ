@@ -22,6 +22,12 @@ const createPin = async (req, res) => {
     const newPin = await pinService.createNewPin({ label, price, thumbnail, img, description, is_public, pack_id });
     return res.status(201).json({ status: 'success', data: newPin });
   } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({ 
+        status: 'fail', 
+        message: 'A pin with this label already exists in your inventory.' 
+      });
+    }
     console.error('Error inside createPin controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
@@ -96,6 +102,12 @@ const updatePin = async (req, res) => {
 
     return res.status(200).json({ status: 'success', data: updatedPin });
   } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({ 
+        status: 'fail', 
+        message: 'A pin with this label already exists in your inventory.' 
+      });
+    }
     console.error('Error inside patchPin controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
@@ -124,10 +136,32 @@ const deletePin = async (req, res) => {
   }
 };
 
+const getPinsByPack = async (req, res) => {
+  try {
+    const { packId } = req.params;
+
+    // Call the service method you just added
+    const pins = await pinService.fetchPinsByPackId(packId);
+
+    return res.status(200).json({
+      status: 'success',
+      results: pins.length,
+      data: pins
+    });
+  } catch (error) {
+    console.error('Error inside getPinsByPack controller:', error.message);
+    return res.status(500).json({ 
+      status: 'error', 
+      message: 'Internal server error occurred.' 
+    });
+  }
+};
+
 module.exports = {
   getAllPublicPins,
   createPin,
   getPinById,
+  getPinsByPack,
   updatePin,
   deletePin
 };
