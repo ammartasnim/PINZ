@@ -36,6 +36,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/likes', pinLikeRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/pins/:pinId/comments', commentRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
