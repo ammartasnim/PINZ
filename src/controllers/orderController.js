@@ -1,20 +1,54 @@
 const orderService = require('../services/orderService');
+const paymentService = require('../services/paymentService');
 const cartService = require('../services/cartService');
 
 // POST /api/orders/checkout
+// const checkout = async (req, res) => {
+//   try {
+//     const {
+//       customerName, customerNumber, customerSecondNum, customerEmail,
+//       deliveryMethod, shippingFee, deliveryAddress, gouvernorat, delegation,
+//       items, orderSource
+//     } = req.body;
+
+//     // Optional user ID context if client is authenticated
+//     const userId = req.user ? req.user.id : null;
+
+//     if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !deliveryAddress || !gouvernorat || !delegation || !items || items.length === 0) {
+//       return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata or items details.' });
+//     }
+
+//     const orderPayload = {
+//       userId, customerName, customerNumber, customerSecondNum, customerEmail,
+//       deliveryMethod, shippingFee: shippingFee || 0, deliveryAddress, gouvernorat, delegation, orderSource
+//     };
+
+//     const completedOrder = await orderService.createOrder(orderPayload, items);
+
+//     // If logged in, automatically wipe their online cart clean post-purchase
+//     if (userId) {
+//       await cartService.clearCartContents(userId);
+//     }
+
+//     return res.status(201).json({ status: 'success', data: completedOrder });
+//   } catch (error) {
+//     console.error('Error in checkout controller:', error.message);
+//     return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
+//   }
+// };
 const checkout = async (req, res) => {
   try {
     const {
       customerName, customerNumber, customerSecondNum, customerEmail,
       deliveryMethod, shippingFee, deliveryAddress, gouvernorat, delegation,
-      items, orderSource
+      items, orderSource,
+      paymentMethod // 👈 1. Added paymentMethod parameter from frontend
     } = req.body;
 
-    // Optional user ID context if client is authenticated
     const userId = req.user ? req.user.id : null;
 
-    if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !deliveryAddress || !gouvernorat || !delegation || !items || items.length === 0) {
-      return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata or items details.' });
+    if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !deliveryAddress || !gouvernorat || !delegation || !items || items.length === 0 || !paymentMethod) {
+      return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata, items, or payment method parameters.' });
     }
 
     const orderPayload = {
@@ -22,14 +56,38 @@ const checkout = async (req, res) => {
       deliveryMethod, shippingFee: shippingFee || 0, deliveryAddress, gouvernorat, delegation, orderSource
     };
 
+    // 2. Persist order structures inside the database
     const completedOrder = await orderService.createOrder(orderPayload, items);
+
+    // 3. Initialize the corresponding payment tracker record automatically
+    const paymentRecord = await paymentService.createPayment(completedOrder.id, completedOrder.total, paymentMethod);
 
     // If logged in, automatically wipe their online cart clean post-purchase
     if (userId) {
       await cartService.clearCartContents(userId);
     }
 
-    return res.status(201).json({ status: 'success', data: completedOrder });
+    // 4. Handle custom logic responses depending on selected platform method
+    let redirectUrl = null;
+    let paymentInstructions = "Order placed successfully.";
+
+    if (paymentMethod === 'KONNECT') {
+      // 💡 Integration point: Hit Konnect API here to get an authentic checkout token link
+      // E.g., const session = await initKonnectSession(completedOrder.total); redirectUrl = session.payUrl;
+      redirectUrl = `https://gateway.konnect.network/checkout/mock-session-token-${completedOrder.id}`;
+    } else if (paymentMethod === 'D17_MANUAL') {
+      paymentInstructions = "Please transfer the total amount to D17 number: XX-XXX-XX and upload your receipt photo.";
+    }
+
+    return res.status(201).json({ 
+      status: 'success', 
+      data: {
+        order: completedOrder,
+        payment: paymentRecord,
+        redirectUrl,
+        paymentInstructions
+      } 
+    });
   } catch (error) {
     console.error('Error in checkout controller:', error.message);
     return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
