@@ -31,7 +31,7 @@ app.use('/api/packs', pinPackRoutes);
 app.use('/api/tags', pinTagRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/preferences', notificationPreferenceRoutes);
-app.use('/api/carts', cartRoutes);
+app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/likes', pinLikeRoutes);
