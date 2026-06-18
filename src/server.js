@@ -41,6 +41,8 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
 
+app.use('/uploads', express.static('uploads'));
+
 // Base Sanity Check Route
 app.get('/api/health', async (req, res) => {
   try {
