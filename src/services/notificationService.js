@@ -1,8 +1,35 @@
 const pool = require('../config/db');
 const { sendLiveNotification } = require('../config/socket');
+const preferenceService = require('./notificationPreferenceService');
 
 // Maps directly to create(type, msg, targetId?, targetUrl?)
 const createNotification = async (userId, type, message, targetId = null, targetUrl = null) => {
+  
+  // 1. Fetch user's preference switches from your custom table
+  const prefs = await preferenceService.fetchUserPreferences(userId);
+
+  // 2. Map notification types to your specific "site" columns
+  let isSiteAllowed = true;
+
+  if (type === 'NEW_PIN' && !prefs.site_on_new_pin) {
+    isSiteAllowed = false;
+  }
+  
+  if (type === 'NEW_OFFER' || type === 'NEW_PACK') {
+    if (!prefs.site_on_offers) isSiteAllowed = false;
+  }
+
+  if (type === 'ORDER_CONFIRMED' || type === 'ORDER_DELIVERED' || type === 'PAYMENT_CONFIRMED') {
+    if (!prefs.site_on_order_update) isSiteAllowed = false;
+  }
+
+  // 3. Guardrail: Exit early if the user turned off site alerts for this category
+  if (!isSiteAllowed) {
+    console.log(`🔕 In-App Notification skipped: User ${userId} has disabled site alerts for ${type}.`);
+    return null;
+  }
+
+  // 4. Save to database and emit to socket if allowed
   const query = `
     INSERT INTO notifications (user_id, type, message, target_id, target_url)
     VALUES ($1, $2, $3, $4, $5)
@@ -11,9 +38,7 @@ const createNotification = async (userId, type, message, targetId = null, target
   const result = await pool.query(query, [userId, type, message, targetId, targetUrl]);
   const newNotif = result.rows[0];
 
-  // ⚡ Push live over WebSockets automatically if online!
   sendLiveNotification(userId, newNotif);
-
   return newNotif;
 };
 
