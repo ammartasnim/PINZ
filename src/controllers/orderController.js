@@ -1,6 +1,8 @@
 const orderService = require('../services/orderService');
 const paymentService = require('../services/paymentService');
 const cartService = require('../services/cartService');
+const notificationService = require('../services/notificationService');
+const pool = require('../config/db'); // Required to pull client lists for global alerts
 
 // POST /api/orders/checkout
 // const checkout = async (req, res) => {
@@ -79,14 +81,14 @@ const checkout = async (req, res) => {
       paymentInstructions = "Please transfer the total amount to D17 number: XX-XXX-XX and upload your receipt photo.";
     }
 
-    return res.status(201).json({ 
-      status: 'success', 
+    return res.status(201).json({
+      status: 'success',
       data: {
         order: completedOrder,
         payment: paymentRecord,
         redirectUrl,
         paymentInstructions
-      } 
+      }
     });
   } catch (error) {
     console.error('Error in checkout controller:', error.message);
@@ -142,15 +144,34 @@ const getAllOrders = async (req, res) => {
 // PATCH /api/orders/:id/status (Admin Only)
 const changeStatus = async (req, res) => {
   try {
-    const { id } = req.params;
+    const { orderId } = req.params;
     const { status } = req.body;
 
     if (!status) {
       return res.status(400).json({ status: 'fail', message: 'Status property is required.' });
     }
 
-    const updatedOrder = await orderService.updateStatus(id, status);
-    if (!updatedOrder) {
+    const updatedOrder = await orderService.updateStatus(orderId, status);
+    if (updatedOrder) {
+      if (status === 'CONFIRMED') {
+        await notificationService.createNotification(
+          updatedOrder.user_id,
+          'ORDER_CONFIRMED',
+          `📦 Your order #${orderId} has been confirmed and is being packed!`,
+          orderId,
+          `/orders/${orderId}`
+        );
+      } else if (status === 'DELIVERED') {
+        await notificationService.createNotification(
+          updatedOrder.user_id,
+          'ORDER_DELIVERED',
+          `🎉 Good news! Your order #${orderId} has been delivered successfully.`,
+          orderId,
+          `/orders/${orderId}`
+        );
+      }
+    }
+    else{
       return res.status(404).json({ status: 'fail', message: 'Order record not found.' });
     }
 

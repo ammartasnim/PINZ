@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 
 const paymentController = require('../controllers/paymentController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, restrictTo } = require('../middleware/auth');
 
 const uploadDir = 'uploads/proofs/';
 if (!fs.existsSync(uploadDir)) {
@@ -22,5 +22,6 @@ const upload = multer({ storage });
 // Routes
 router.post('/upload-proof/:orderId', authenticate, upload.single('proof'), paymentController.attachProof);
 router.post('/verify-webhook', paymentController.verifyGatewayStatus);
+router.post('/approve/:orderId', authenticate, restrictTo('ADMIN'), paymentController.approveManualPayment);
 
 module.exports = router;

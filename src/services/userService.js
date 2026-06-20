@@ -1,0 +1,201 @@
+// src/services/userService.js
+const pool = require('../config/db');
+const bcrypt = require('bcrypt');
+
+const SALT_ROUNDS = 12;
+
+// ── REGISTER ──────────────────────────────────────────────────────────────────
+
+// Creates a new LOCAL user + seeds their NotificationPreference row atomically
+const registerUser = async (userData) => {
+  const { username, password, email, phone, secondary_phone, address } = userData;
+
+  // Hash the password before any DB interaction
+  const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+  // Use a transaction: both inserts must succeed or neither does
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const userQuery = `
+      INSERT INTO users (username, password, email, phone, secondary_phone, address, role, auth_provider)
+      VALUES ($1, $2, $3, $4, $5, $6, 'CLIENT', 'LOCAL')
+      RETURNING id, username, email, phone, secondary_phone, address, role, auth_provider;
+    `;
+    const userValues = [
+      username,
+      hashedPassword,
+      email,
+      phone ?? null,
+      secondary_phone ?? null,
+      address ?? null
+    ];
+    const userResult = await client.query(userQuery, userValues);
+    const newUser = userResult.rows[0];
+
+    // Seed NotificationPreference with all defaults = true
+    const prefQuery = `
+      INSERT INTO notification_preferences (user_id)
+      VALUES ($1);
+    `;
+    await client.query(prefQuery, [newUser.id]);
+
+    await client.query('COMMIT');
+    return newUser; // Never returns password hash
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error; // Re-throw so the controller catches it
+  } finally {
+    client.release();
+  }
+};
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+
+// Validates credentials and returns the user row (without password)
+const verifyUserCredentials = async (email, password) => {
+  const query = `
+    SELECT id, username, email, phone, role, auth_provider, password
+    FROM users
+    WHERE email = $1 OR username = $1;
+  `;
+  const result = await pool.query(query, [email]);
+  const user = result.rows[0];
+
+  // User not found
+  if (!user) return null;
+
+  // OAuth user trying to log in with password
+  if (user.auth_provider !== 'LOCAL') return null;
+
+  // Compare submitted password against stored hash
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) return null;
+
+  // Strip password hash before returning
+  const { password: _pw, ...safeUser } = user;
+  return safeUser;
+};
+
+// ── FETCH ─────────────────────────────────────────────────────────────────────
+
+const fetchUserById = async (id) => {
+  const query = `
+    SELECT id, username, email, phone, secondary_phone, address, role, auth_provider, created_at
+    FROM users
+    WHERE id = $1;
+  `;
+  const result = await pool.query(query, [id]);
+  return result.rows[0];
+};
+
+// ── UPDATE INFO ───────────────────────────────────────────────────────────────
+
+// Partial update — same whitelist pattern as pinService
+const modifyUserInfo = async (id, userData) => {
+  const fields = [];
+  const values = [];
+  let index = 1;
+
+  const allowedUpdates = {
+    username:        (val) => val,
+    email:           (val) => val,
+    phone:           (val) => val ?? null,
+    secondary_phone: (val) => val ?? null,
+    address:         (val) => val ?? null,
+  };
+
+  for (const [key, sanitize] of Object.entries(allowedUpdates)) {
+    if (userData[key] !== undefined) {
+      fields.push(`${key} = $${index}`);
+      values.push(sanitize(userData[key]));
+      index++;
+    }
+  }
+
+  if (fields.length === 0) return null;
+
+  values.push(id);
+  const query = `
+    UPDATE users
+    SET ${fields.join(', ')}
+    WHERE id = $${index}
+    RETURNING id, username, email, phone, secondary_phone, address, role, auth_provider;
+  `;
+
+  const result = await pool.query(query, values);
+  return result.rows[0];
+};
+
+// ── CHANGE PASSWORD ───────────────────────────────────────────────────────────
+
+// Only callable for LOCAL users — guarded at controller level too
+const updatePassword = async (id, oldPassword, newPassword) => {
+  // Fetch current hash
+  const fetchQuery = `SELECT password, auth_provider FROM users WHERE id = $1;`;
+  const fetchResult = await pool.query(fetchQuery, [id]);
+  const user = fetchResult.rows[0];
+
+  if (!user) return { success: false, reason: 'not_found' };
+  if (user.auth_provider !== 'LOCAL') return { success: false, reason: 'oauth_user' };
+
+  const isMatch = await bcrypt.compare(oldPassword, user.password);
+  if (!isMatch) return { success: false, reason: 'wrong_password' };
+
+  const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  const updateQuery = `UPDATE users SET password = $1 WHERE id = $2;`;
+  await pool.query(updateQuery, [newHash, id]);
+
+  return { success: true };
+};
+
+// ── DELETE ACCOUNT ────────────────────────────────────────────────────────────
+
+const deleteUserById = async (id) => {
+  const query = `
+    DELETE FROM users
+    WHERE id = $1
+    RETURNING id, username, email;
+  `;
+  const result = await pool.query(query, [id]);
+  return result.rows[0];
+};
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+
+const fetchUserNotifications = async (id) => {
+  const query = `
+    SELECT id, type, message, is_read, created_at, target_id, target_url
+    FROM notifications
+    WHERE user_id = $1
+    ORDER BY created_at DESC;
+  `;
+  const result = await pool.query(query, [id]);
+  return result.rows;
+};
+
+
+// ── DUPLICATE CHECKS (used during registration) ───────────────────────────────
+
+const isEmailTaken = async (email) => {
+  const result = await pool.query('SELECT id FROM users WHERE email = $1;', [email]);
+  return result.rows.length > 0;
+};
+
+const isUsernameTaken = async (username) => {
+  const result = await pool.query('SELECT id FROM users WHERE username = $1;', [username]);
+  return result.rows.length > 0;
+};
+
+module.exports = {
+  registerUser,
+  verifyUserCredentials,
+  fetchUserById,
+  modifyUserInfo,
+  updatePassword,
+  deleteUserById,
+  fetchUserNotifications,
+  isEmailTaken,
+  isUsernameTaken,
+};

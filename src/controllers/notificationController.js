@@ -50,6 +50,7 @@ const readAllNotifications = async (req, res) => {
 
     return res.status(200).json({
       status: 'success',
+      rowCount: result.rowCount,
       message: result.message
     });
   } catch (error) {

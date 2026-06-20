@@ -58,8 +58,11 @@ const markAsRead = async (id, userId) => {
 // Maps to markAllAsRead()
 const markAllAsRead = async (userId) => {
   const query = `UPDATE notifications SET is_read = TRUE WHERE user_id = $1 RETURNING *;`;
-  await pool.query(query, [userId]);
-  return { message: "All notifications marked as read." };
+  const result = await pool.query(query, [userId]);
+  return { 
+    rowCount: result.rowCount,
+    message: `${result.rowCount} notification(s) marked as read.`
+  };
 };
 
 module.exports = {

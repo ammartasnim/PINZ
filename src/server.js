@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const pool = require('./config/db');
+const http = require('http');
+const { initSocket } = require('./config/socket');
 
 const pinRoutes = require('./routes/pinRoutes');
 const pinPackRoutes = require('./routes/pinPackRoutes');
@@ -20,7 +22,9 @@ const contactEntryRoutes = require('./routes/contactEntryRoutes');
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const server = http.createServer(app);
+initSocket(server);
+
 
 // Middleware configuration
 app.use(cors());
@@ -58,6 +62,7 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server actively listening on port ${PORT}`);
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {
+  console.log(`🚀 Server running dynamically on port ${PORT}`);
 });

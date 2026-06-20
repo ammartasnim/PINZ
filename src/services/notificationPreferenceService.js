@@ -1,16 +1,21 @@
 const pool = require('../config/db');
 
-// 1. Fetch preferences (Omit other columns entirely so DB defaults take over on initial create)
+// // 1. Fetch preferences (Omit other columns entirely so DB defaults take over on initial create)
+// const fetchUserPreferences = async (userId) => {
+//   const query = `
+//     INSERT INTO notification_preferences (user_id)
+//     VALUES ($1)
+//     ON CONFLICT (user_id) DO UPDATE 
+//     SET user_id = EXCLUDED.user_id 
+//     RETURNING *;
+//   `;
+//   const result = await pool.query(query, [userId]);
+//   return result.rows[0];
+// };
 const fetchUserPreferences = async (userId) => {
-  const query = `
-    INSERT INTO notification_preferences (user_id)
-    VALUES ($1)
-    ON CONFLICT (user_id) DO UPDATE 
-    SET user_id = EXCLUDED.user_id 
-    RETURNING *;
-  `;
+  const query = `SELECT * FROM notification_preferences WHERE user_id = $1;`;
   const result = await pool.query(query, [userId]);
-  return result.rows[0];
+  return result.rows[0]; // will exist because registerUser seeds it
 };
 
 // 2. Update preference flags safely (Perfect for PATCH requests)
