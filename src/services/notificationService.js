@@ -6,7 +6,11 @@ const preferenceService = require('./notificationPreferenceService');
 const createNotification = async (userId, type, message, targetId = null, targetUrl = null) => {
   
   // 1. Fetch user's preference switches from your custom table
-  const prefs = await preferenceService.fetchUserPreferences(userId);
+  const prefs = (await preferenceService.fetchUserPreferences(userId)) ?? {
+    site_on_new_pin: true,
+    site_on_offers: true,
+    site_on_order_update: true,
+  };
 
   // 2. Map notification types to your specific "site" columns
   let isSiteAllowed = true;

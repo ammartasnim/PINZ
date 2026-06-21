@@ -8,7 +8,7 @@ const checkIsVerifiedPurchase = async (userId, pinId) => {
     WHERE o.user_id = $1 AND oi.pin_id = $2 AND o.order_status = 'DELIVERED'
     LIMIT 1;
   `;
-  const result = pool.query ? await pool.query(query, [userId, pinId]) : { rows: [] };
+  const result = await pool.query(query, [userId, pinId]);
   return result.rows.length > 0;
 };
 

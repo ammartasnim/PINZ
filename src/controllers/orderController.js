@@ -144,30 +144,30 @@ const getAllOrders = async (req, res) => {
 // PATCH /api/orders/:id/status (Admin Only)
 const changeStatus = async (req, res) => {
   try {
-    const { orderId } = req.params;
+    const { id } = req.params;
     const { status } = req.body;
 
     if (!status) {
       return res.status(400).json({ status: 'fail', message: 'Status property is required.' });
     }
 
-    const updatedOrder = await orderService.updateStatus(orderId, status);
+    const updatedOrder = await orderService.updateStatus(id, status);
     if (updatedOrder) {
       if (status === 'CONFIRMED') {
         await notificationService.createNotification(
           updatedOrder.user_id,
           'ORDER_CONFIRMED',
-          `📦 Your order #${orderId} has been confirmed and is being packed!`,
-          orderId,
-          `/orders/${orderId}`
+          `📦 Your order #${id} has been confirmed and is being packed!`,
+          id,
+          `/orders/${id}`
         );
       } else if (status === 'DELIVERED') {
         await notificationService.createNotification(
           updatedOrder.user_id,
           'ORDER_DELIVERED',
-          `🎉 Good news! Your order #${orderId} has been delivered successfully.`,
-          orderId,
-          `/orders/${orderId}`
+          `🎉 Good news! Your order #${id} has been delivered successfully.`,
+          id,
+          `/orders/${id}`
         );
       }
     }

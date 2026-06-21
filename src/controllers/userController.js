@@ -1,6 +1,73 @@
-// src/controllers/userController.js
+// src/controllers/userController.js (relevant parts only — merge into your existing file)
 const userService = require('../services/userService');
 const jwt = require('jsonwebtoken');
+
+// ── COOKIE OPTIONS ────────────────────────────────────────────────────────────
+// httpOnly: JS on the page can never read this cookie — XSS can't steal it.
+// secure: only sent over HTTPS. Set to false in local dev over http://localhost
+//         (or use NODE_ENV check below), true in production.
+// sameSite: 'lax' is a sane default for a same-site frontend+backend setup;
+//           use 'none' (+ secure: true) only if frontend and backend are on
+//           genuinely different domains.
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days, matches JWT_EXPIRES_IN below
+};
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+
+const login = async (req, res) => {
+  try {
+    const { identifier, password } = req.body;
+
+    if (!identifier || !password) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Username/Email and password are required.'
+      });
+    }
+
+    const user = await userService.verifyUserCredentials(identifier, password);
+
+    if (!user) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Invalid credentials provided.'
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role, username: user.username },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN ?? '7d' }
+    );
+
+    // Token now lives ONLY in the cookie — never in the JSON body.
+    res.cookie('token', token, cookieOptions);
+
+    return res.status(200).json({
+      status: 'success',
+      data: user
+    });
+  } catch (error) {
+    console.error('Error inside login controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+// ── LOGOUT ────────────────────────────────────────────────────────────────────
+// Clear the cookie server-side. This is the real logout now — the frontend
+// can't just "forget" the token anymore since it can't read it at all.
+
+const logout = (req, res) => {
+  res.clearCookie('token', cookieOptions);
+  return res.status(200).json({
+    status: 'success',
+    message: 'Logged out successfully.'
+  });
+};
 
 // ── REGISTER ──────────────────────────────────────────────────────────────────
 
@@ -66,59 +133,59 @@ const register = async (req, res) => {
   }
 };
 
-// ── LOGIN ─────────────────────────────────────────────────────────────────────
+// // ── LOGIN ─────────────────────────────────────────────────────────────────────
 
-const login = async (req, res) => {
-  try {
-    // FIX: Destructure 'identifier' (which can handle either username or email input)
-    const { identifier, password } = req.body;
+// const login = async (req, res) => {
+//   try {
+//     // FIX: Destructure 'identifier' (which can handle either username or email input)
+//     const { identifier, password } = req.body;
 
-    if (!identifier || !password) {
-      return res.status(400).json({
-        status: 'fail',
-        message: 'Username/Email and password are required.'
-      });
-    }
+//     if (!identifier || !password) {
+//       return res.status(400).json({
+//         status: 'fail',
+//         message: 'Username/Email and password are required.'
+//       });
+//     }
 
-    // Pass the identifier down to the updated service method
-    const user = await userService.verifyUserCredentials(identifier, password);
+//     // Pass the identifier down to the updated service method
+//     const user = await userService.verifyUserCredentials(identifier, password);
 
-    // Keep the message vague for security
-    if (!user) {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'Invalid credentials provided.'
-      });
-    }
+//     // Keep the message vague for security
+//     if (!user) {
+//       return res.status(401).json({
+//         status: 'fail',
+//         message: 'Invalid credentials provided.'
+//       });
+//     }
 
-    // Sign a JWT with the user's details
-    const token = jwt.sign(
-      { id: user.id, role: user.role, username: user.username },
-      process.env.JWT_SECRET ?? 'temporary_development_fallback_secret',
-      { expiresIn: process.env.JWT_EXPIRES_IN ?? '7d' }
-    );
+//     // Sign a JWT with the user's details
+//     const token = jwt.sign(
+//       { id: user.id, role: user.role, username: user.username },
+//       process.env.JWT_SECRET ?? 'temporary_development_fallback_secret',
+//       { expiresIn: process.env.JWT_EXPIRES_IN ?? '7d' }
+//     );
 
-    return res.status(200).json({
-      status: 'success',
-      token,
-      data: user
-    });
-  } catch (error) {
-    console.error('Error inside login controller:', error.message);
-    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
-  }
-};
+//     return res.status(200).json({
+//       status: 'success',
+//       token,
+//       data: user
+//     });
+//   } catch (error) {
+//     console.error('Error inside login controller:', error.message);
+//     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+//   }
+// };
 
-// ── LOGOUT ────────────────────────────────────────────────────────────────────
-// JWT is stateless — logout is handled client-side by discarding the token.
-// This endpoint exists as a clean contract for the frontend to call.
+// // ── LOGOUT ────────────────────────────────────────────────────────────────────
+// // JWT is stateless — logout is handled client-side by discarding the token.
+// // This endpoint exists as a clean contract for the frontend to call.
 
-const logout = (req, res) => {
-  return res.status(200).json({
-    status: 'success',
-    message: 'Logged out successfully. Please discard your token on the client.'
-  });
-};
+// const logout = (req, res) => {
+//   return res.status(200).json({
+//     status: 'success',
+//     message: 'Logged out successfully. Please discard your token on the client.'
+//   });
+// };
 
 // ── GET OWN PROFILE ───────────────────────────────────────────────────────────
 

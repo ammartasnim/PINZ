@@ -1,6 +1,6 @@
 const preferenceService = require('../services/notificationPreferenceService');
 
-// GET /api/notification-preferences
+// GET /api/preferences
 const getMyPreferences = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -12,7 +12,7 @@ const getMyPreferences = async (req, res) => {
   }
 };
 
-// PATCH /api/notification-preferences
+// PATCH /api/preferences
 const updateMyPreferences = async (req, res) => {
   try {
     const userId = req.user.id;

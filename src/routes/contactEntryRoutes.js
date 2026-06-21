@@ -2,15 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const contactController = require('../controllers/contactEntryController');
-const { authenticate, restrictTo } = require('../middleware/auth');
-
-// Optional Authentication Middleware Interceptor for submission
-const optionalAuth = (req, res, next) => {
-  if (req.headers.authorization) {
-    return authenticate(req, res, next);
-  }
-  next();
-};
+const { authenticate, optionalAuth, restrictTo } = require('../middleware/auth');
 
 // ── PUBLIC ACTIONS ──────────────────────────────────────────────────────────
 router.post('/', optionalAuth, contactController.submitContact);

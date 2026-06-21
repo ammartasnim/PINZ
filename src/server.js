@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const pool = require('./config/db');
 const http = require('http');
 const { initSocket } = require('./config/socket');
+const cookieParser = require('cookie-parser');
 
 const pinRoutes = require('./routes/pinRoutes');
 const pinPackRoutes = require('./routes/pinPackRoutes');
@@ -27,8 +28,12 @@ initSocket(server);
 
 
 // Middleware configuration
-app.use(cors());
+app.use(cors({
+  origin: process.env.FRONTEND_URL, // exact origin, not '*'
+  credentials: true,
+}));
 app.use(express.json()); // Allows parsing incoming JSON payloads
+app.use(cookieParser());
 
 app.use('/api/pins', pinRoutes);
 app.use('/api/packs', pinPackRoutes);

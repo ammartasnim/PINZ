@@ -48,7 +48,7 @@ const getCommentById = async (req, res) => {
   }
 };
 
-// GET /api/comments/my-history
+// GET /api/comments/history
 const getMyComments = async (req, res) => {
   try {
     const userId = req.user.id; // Retreived securely from auth middleware

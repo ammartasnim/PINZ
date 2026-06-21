@@ -20,8 +20,16 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // Routes
+// Konnect's servers call this directly — never gate this behind authenticate,
+// Konnect doesn't have your JWT. Security here comes from the fetch-back-to-Konnect
+// pattern inside the controller, not from a header check.
+router.get('/konnect-webhook', paymentController.konnectWebhook);
+// ── AUTHENTICATED (CLIENT) ────────────────────────────────────────────────────
+router.post('/', authenticate, paymentController.initiatePayment);
+router.get('/order/:orderId', authenticate, paymentController.getPaymentByOrder);
 router.post('/upload-proof/:orderId', authenticate, upload.single('proof'), paymentController.attachProof);
-router.post('/verify-webhook', paymentController.verifyGatewayStatus);
-router.post('/approve/:orderId', authenticate, restrictTo('ADMIN'), paymentController.approveManualPayment);
+
+// ── ADMIN ONLY ─────────────────────────────────────────────────────────────────
+router.post('/admin/approve/:orderId', authenticate, restrictTo('ADMIN'), paymentController.approveManualPayment);
 
 module.exports = router;

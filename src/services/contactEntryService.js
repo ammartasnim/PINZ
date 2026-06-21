@@ -35,7 +35,7 @@ const updateStatus = async (id, status) => {
     UPDATE contact_entries 
     SET status = $1 
     WHERE id = $2
-    RETURNING id, name, email, subject, status, created_at;
+    RETURNING id, name, email, subject, message, status, created_at;
   `;
   const result = await pool.query(query, [status, id]);
   return result.rows[0];
