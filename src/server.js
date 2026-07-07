@@ -19,6 +19,7 @@ const favoriteRoutes = require('./routes/favoriteRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const contactEntryRoutes = require('./routes/contactEntryRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 dotenv.config();
 
@@ -49,6 +50,7 @@ app.use('/api/pins/:pinId/comments', commentRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 app.use('/uploads', express.static('uploads'));
 

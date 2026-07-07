@@ -79,6 +79,8 @@ const checkout = async (req, res) => {
       redirectUrl = `https://gateway.konnect.network/checkout/mock-session-token-${completedOrder.id}`;
     } else if (paymentMethod === 'D17_MANUAL') {
       paymentInstructions = "Please transfer the total amount to D17 number: XX-XXX-XX and upload your receipt photo.";
+    } else if (paymentMethod === 'CASH') {
+      paymentInstructions = "Pay in cash upon delivery.";
     }
 
     return res.status(201).json({
@@ -100,8 +102,13 @@ const checkout = async (req, res) => {
 const getMyOrders = async (req, res) => {
   try {
     const userId = req.user.id;
-    const records = await orderService.fetchOrdersByUserId(userId);
-    return res.status(200).json({ status: 'success', results: records.length, data: records });
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { rows, total } = await orderService.fetchOrdersByUserId(userId, { page, limit });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
   } catch (error) {
     console.error('Error in getMyOrders controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
@@ -133,8 +140,14 @@ const getSingleOrder = async (req, res) => {
 // GET /api/orders (Admin Only)
 const getAllOrders = async (req, res) => {
   try {
-    const log = await orderService.fetchAllOrders();
-    return res.status(200).json({ status: 'success', results: log.length, data: log });
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { order_status, order_source } = req.query;
+    const { rows, total } = await orderService.fetchAllOrders({ page, limit, order_status, order_source });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
   } catch (error) {
     console.error('Error in getAllOrders controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
@@ -182,10 +195,61 @@ const changeStatus = async (req, res) => {
   }
 };
 
+// POST /api/orders/admin/create (Admin Only — Custom Orders)
+const adminCreateOrder = async (req, res) => {
+  try {
+    const {
+      customerName, customerNumber, customerSecondNum,
+      deliveryMethod, shippingFee, deliveryAddress, gouvernorat, delegation,
+      items
+    } = req.body;
+
+    if (!customerName || !customerNumber || !deliveryAddress || !gouvernorat || !delegation) {
+      return res.status(400).json({ status: 'fail', message: 'Missing mandatory customer fields.' });
+    }
+
+    const parsedItems = typeof items === 'string' ? JSON.parse(items) : (items || []);
+
+    // Map uploaded files to custom pin items by index
+    const files = req.files || [];
+    const itemsWithImages = parsedItems.map((item, idx) => {
+      if (item.type === 'custom') {
+        const file = files.find((f) => f.fieldname === `itemImage_${idx}`);
+        if (file) {
+          item.thumbnail = `/uploads/thumbnails/${file.filename}`;
+        }
+      }
+      return item;
+    });
+
+    // Find or create a GUEST user for this customer
+    const userService = require('../services/userService');
+    const guestUser = await userService.findOrCreateGuestUser(customerName, '', customerNumber);
+
+    const orderPayload = {
+      userId: guestUser.id,
+      customerName, customerNumber, customerSecondNum,
+      customerEmail: '',
+      deliveryMethod: deliveryMethod || 'PERSONAL_DELIVERY',
+      shippingFee: shippingFee || 0,
+      deliveryAddress, gouvernorat, delegation,
+      orderSource: 'CUSTOM'
+    };
+
+    const completedOrder = await orderService.adminCreateOrder(orderPayload, itemsWithImages);
+
+    return res.status(201).json({ status: 'success', data: completedOrder });
+  } catch (error) {
+    console.error('Error in adminCreateOrder controller:', error.message);
+    return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
+  }
+};
+
 module.exports = {
   checkout,
   getMyOrders,
   getSingleOrder,
   getAllOrders,
-  changeStatus
+  changeStatus,
+  adminCreateOrder
 };

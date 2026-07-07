@@ -70,10 +70,29 @@ const deletePack = async (req, res) => {
   }
 };
 
+const assignPinsToPack = async (req, res) => {
+  try {
+    const packId = parseInt(req.params.packId, 10);
+    if (isNaN(packId)) {
+      return res.status(400).json({ status: 'fail', message: 'Invalid pack ID.' });
+    }
+    const { pinIds } = req.body;
+    if (!pinIds || !Array.isArray(pinIds) || pinIds.length === 0) {
+      return res.status(400).json({ status: 'fail', message: 'pinIds array is required.' });
+    }
+    const updated = await pinPackService.assignPinsToPack(packId, pinIds);
+    return res.status(200).json({ status: 'success', data: updated });
+  } catch (error) {
+    console.error('Error assigning pins to pack:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error.' });
+  }
+};
+
 module.exports = {
   createPack,
   getAllPacks,
   getPackById,
   updatePack,
-  deletePack
+  deletePack,
+  assignPinsToPack
 };

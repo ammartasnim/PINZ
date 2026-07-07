@@ -82,7 +82,7 @@ const verifyUserCredentials = async (email, password) => {
 
 const fetchUserById = async (id) => {
   const query = `
-    SELECT id, username, email, phone, secondary_phone, address, role, auth_provider, created_at
+    SELECT id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at
     FROM users
     WHERE id = $1;
   `;
@@ -104,6 +104,8 @@ const modifyUserInfo = async (id, userData) => {
     phone:           (val) => val ?? null,
     secondary_phone: (val) => val ?? null,
     address:         (val) => val ?? null,
+    gouvernorat:     (val) => val ?? null,
+    delegation:      (val) => val ?? null,
   };
 
   for (const [key, sanitize] of Object.entries(allowedUpdates)) {
@@ -121,7 +123,7 @@ const modifyUserInfo = async (id, userData) => {
     UPDATE users
     SET ${fields.join(', ')}
     WHERE id = $${index}
-    RETURNING id, username, email, phone, secondary_phone, address, role, auth_provider;
+    RETURNING id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider;
   `;
 
   const result = await pool.query(query, values);
@@ -176,6 +178,57 @@ const fetchUserNotifications = async (id) => {
 };
 
 
+// ── ADMIN: FETCH ALL USERS ─────────────────────────────────────────────────────
+
+const fetchAllUsers = async ({ page = 1, limit = 20, role } = {}) => {
+  const offset = (page - 1) * limit;
+  const values = [];
+  let paramCount = 0;
+  let whereClause = '';
+  if (role) {
+    paramCount++;
+    whereClause = ` WHERE role = $${paramCount}`;
+    values.push(role);
+  }
+  const countQuery = `SELECT COUNT(*) FROM users${whereClause};`;
+  const countResult = await pool.query(countQuery, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+  
+  const dataQuery = `
+    SELECT id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at
+    FROM users
+    ${whereClause}
+    ORDER BY created_at DESC
+    LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
+  `;
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
+};
+
+// ── FIND OR CREATE GUEST USER ─────────────────────────────────────────────────
+
+const findOrCreateGuestUser = async (customerName, customerEmail, customerNumber) => {
+  // Try to find existing guest by email or phone
+  const findQuery = `
+    SELECT id, username, email, phone, role
+    FROM users
+    WHERE (email = $1 OR phone = $2) AND role = 'GUEST'
+    LIMIT 1;
+  `;
+  const existing = await pool.query(findQuery, [customerEmail, customerNumber]);
+  if (existing.rows.length > 0) return existing.rows[0];
+
+  // Create new guest user
+  const username = `guest_${Date.now()}`;
+  const guestQuery = `
+    INSERT INTO users (username, email, phone, role, auth_provider)
+    VALUES ($1, $2, $3, 'GUEST', 'LOCAL')
+    RETURNING id, username, email, phone, role;
+  `;
+  const result = await pool.query(guestQuery, [username, customerEmail, customerNumber]);
+  return result.rows[0];
+};
+
 // ── DUPLICATE CHECKS (used during registration) ───────────────────────────────
 
 const isEmailTaken = async (email) => {
@@ -188,6 +241,46 @@ const isUsernameTaken = async (username) => {
   return result.rows.length > 0;
 };
 
+const adminUpdateUser = async (id, userData) => {
+  const fields = [];
+  const values = [];
+  let index = 1;
+
+  const allowedUpdates = ['username', 'email', 'phone', 'secondary_phone', 'address', 'gouvernorat', 'delegation', 'role'];
+
+  if (userData.password !== undefined) {
+    if (userData.password.length < 8) {
+      const err = new Error('Password must be at least 8 characters.');
+      err.statusCode = 400;
+      throw err;
+    }
+    fields.push(`password = $${index}`);
+    values.push(await bcrypt.hash(userData.password, SALT_ROUNDS));
+    index++;
+  }
+
+  for (const key of allowedUpdates) {
+    if (userData[key] !== undefined) {
+      fields.push(`${key} = $${index}`);
+      values.push(userData[key] ?? null);
+      index++;
+    }
+  }
+
+  if (fields.length === 0) return null;
+
+  values.push(id);
+  const query = `
+    UPDATE users
+    SET ${fields.join(', ')}
+    WHERE id = $${index}
+    RETURNING id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at;
+  `;
+
+  const result = await pool.query(query, values);
+  return result.rows[0];
+};
+
 module.exports = {
   registerUser,
   verifyUserCredentials,
@@ -198,4 +291,7 @@ module.exports = {
   fetchUserNotifications,
   isEmailTaken,
   isUsernameTaken,
+  fetchAllUsers,
+  findOrCreateGuestUser,
+  adminUpdateUser,
 };

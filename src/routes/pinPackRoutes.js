@@ -11,5 +11,6 @@ router.get('/:id', pinPackController.getPackById);
 router.post('/', authenticate, restrictTo('ADMIN'), pinPackController.createPack);
 router.patch('/:id', authenticate, restrictTo('ADMIN'), pinPackController.updatePack);
 router.delete('/:id', authenticate, restrictTo('ADMIN'), pinPackController.deletePack);
+router.post('/:packId/pins', authenticate, restrictTo('ADMIN'), pinPackController.assignPinsToPack);
 
 module.exports = router;

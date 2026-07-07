@@ -14,9 +14,12 @@ const createPack = async ({ name, description, coverImg }) => {
 // Get all PinPacks (Summary list)
 const getAllPacks = async () => {
   const query = `
-    SELECT id, name, description, cover_img AS "coverImg", created_at AS "createdAt"
-    FROM pin_packs
-    ORDER BY created_at DESC;
+    SELECT pk.id, pk.name, pk.description, pk.cover_img AS "coverImg", pk.created_at AS "createdAt",
+           COUNT(pi.id)::int AS pins_count
+    FROM pin_packs pk
+    LEFT JOIN pins pi ON pi.pack_id = pk.id
+    GROUP BY pk.id
+    ORDER BY pk.created_at DESC;
   `;
   const result = await pool.query(query);
   return result.rows;
@@ -66,10 +69,20 @@ const deletePack = async (id) => {
   return result.rows.length > 0;
 };
 
+const assignPinsToPack = async (packId, pinIds) => {
+  if (!pinIds || pinIds.length === 0) return [];
+  const result = await pool.query(
+    'UPDATE pins SET pack_id = $1 WHERE id = ANY($2::int[]) RETURNING *;',
+    [packId, pinIds]
+  );
+  return result.rows;
+};
+
 module.exports = {
   createPack,
   getAllPacks,
   getPackById,
   updatePack,
-  deletePack
+  deletePack,
+  assignPinsToPack
 };

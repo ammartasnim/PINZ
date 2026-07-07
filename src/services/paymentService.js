@@ -42,11 +42,11 @@ const updatePaymentStatus = async (orderId, status, reference = null) => {
     UPDATE payments 
     SET payment_status = $1, 
         reference = COALESCE($2, reference),
-        payment_date = CASE WHEN $1 = 'PAID' THEN CURRENT_TIMESTAMP ELSE payment_date END
-    WHERE order_id = $3 
+        payment_date = CASE WHEN $3 THEN CURRENT_TIMESTAMP ELSE payment_date END
+    WHERE order_id = $4 
     RETURNING *;
   `;
-  const result = await pool.query(query, [status, reference, orderId]);
+  const result = await pool.query(query, [status, reference, status === 'PAID', orderId]);
   return result.rows[0];
 };
 
@@ -114,6 +114,35 @@ const fetchKonnectPaymentDetails = async (paymentRef) => {
   return response.data.payment; // { id, status, amount, transactions: [...], orderId, ... }
 };
 
+// Admin: Fetch all payments with order info
+const fetchAllPayments = async ({ page = 1, limit = 20, payment_status } = {}) => {
+  const offset = (page - 1) * limit;
+  const conditions = [];
+  const values = [];
+  let paramCount = 0;
+  if (payment_status) {
+    paramCount++;
+    conditions.push(`p.payment_status = $${paramCount}`);
+    values.push(payment_status);
+  }
+  const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+  
+  const countQuery = `SELECT COUNT(*) FROM payments p${whereClause};`;
+  const countResult = await pool.query(countQuery, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+  
+  const dataQuery = `
+    SELECT p.*, o.customer_name, o.customer_number, o.total, o.order_status, o.order_source, o.created_at AS order_created_at
+    FROM payments p
+    JOIN orders o ON p.order_id = o.id
+    ${whereClause}
+    ORDER BY p.id DESC
+    LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
+  `;
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
+};
+
 module.exports = {
   createPayment,
   fetchPaymentByOrderId,
@@ -123,4 +152,5 @@ module.exports = {
   fetchPaymentByReference,
   initKonnectPayment,
   fetchKonnectPaymentDetails,
+  fetchAllPayments,
 };

@@ -3,8 +3,18 @@ const pinService = require('../services/pinService');
 
 const getAllPublicPins = async (req, res) => {
   try {
-    const pins = await pinService.fetchAllPublicPins();
-    return res.status(200).json({ status: 'success', count: pins.length, data: pins });
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const search = req.query.search || undefined;
+    const tag_ids = req.query.tag_ids || undefined;
+    const pack_id = req.query.pack_id || undefined;
+    const { rows, total } = await pinService.fetchAllPublicPins({
+      page, limit, search, tag_ids, pack_id: pack_id ? parseInt(pack_id, 10) : undefined
+    });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
   } catch (error) {
     console.error('Error inside getAllPublicPins controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
@@ -13,7 +23,14 @@ const getAllPublicPins = async (req, res) => {
 
 const createPin = async (req, res) => {
   try {
-    const { label, price, thumbnail, img, description, is_public, pack_id } = req.body;
+    const { label, price, description, is_public, pack_id } = req.body;
+
+    const thumbnail = req.files?.thumbnail
+      ? `/uploads/thumbnails/${req.files.thumbnail[0].filename}`
+      : req.body.thumbnail;
+    const img = req.files?.img
+      ? `/uploads/imgs/${req.files.img[0].filename}`
+      : req.body.img;
 
     if (!label || !price || !thumbnail || !img) {
       return res.status(400).json({ status: 'fail', message: 'Missing required fields.' });
@@ -90,12 +107,20 @@ const updatePin = async (req, res) => {
       return res.status(400).json({ status: 'fail', message: 'Invalid ID format. Must be an integer.' });
     }
 
-    // Ensure they didn't send an empty body payload {}
-    if (Object.keys(req.body).length === 0) {
+    // Build update payload from text fields + uploaded files
+    const payload = { ...req.body };
+    if (req.files?.thumbnail) {
+      payload.thumbnail = `/uploads/thumbnails/${req.files.thumbnail[0].filename}`;
+    }
+    if (req.files?.img) {
+      payload.img = `/uploads/imgs/${req.files.img[0].filename}`;
+    }
+
+    if (Object.keys(payload).length === 0) {
       return res.status(400).json({ status: 'fail', message: 'Patch failed: No modifiable fields were provided.' });
     }
 
-    const updatedPin = await pinService.partialModifyPin(id, req.body);
+    const updatedPin = await pinService.partialModifyPin(id, payload);
     if (!updatedPin) {
       return res.status(404).json({ status: 'fail', message: `Patch failed: Pin with ID ${id} does not exist.` });
     }
@@ -157,11 +182,29 @@ const getPinsByPack = async (req, res) => {
   }
 };
 
+// GET /api/pins/all (Admin Only)
+const getAllPins = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const is_public = req.query.is_public !== undefined ? req.query.is_public === 'true' : undefined;
+    const { rows, total } = await pinService.fetchAllPins({ page, limit, is_public });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
+  } catch (error) {
+    console.error('Error inside getAllPins controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
 module.exports = {
   getAllPublicPins,
   createPin,
   getPinById,
   getPinsByPack,
   updatePin,
-  deletePin
+  deletePin,
+  getAllPins
 };

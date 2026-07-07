@@ -1,15 +1,67 @@
 // src/services/pinService.js
 const pool = require('../config/db');
 
-const fetchAllPublicPins = async () => {
-  const query = `
-    SELECT id, label, price, thumbnail, img, description, pack_id 
-    FROM pins 
-    WHERE is_public = true 
-    ORDER BY id DESC;
+const fetchAllPublicPins = async ({ page = 1, limit = 20, search, tag_ids, pack_id } = {}) => {
+  const offset = (page - 1) * limit;
+  const values = [];
+  const conditions = [];
+  let paramCount = 0;
+
+  if (search) {
+    paramCount++;
+    conditions.push(`(p.label ILIKE $${paramCount} OR p.description ILIKE $${paramCount})`);
+    values.push(`%${search}%`);
+  }
+
+  if (pack_id) {
+    paramCount++;
+    conditions.push(`p.pack_id = $${paramCount}`);
+    values.push(parseInt(pack_id, 10));
+  }
+
+  if (tag_ids) {
+    const arr = typeof tag_ids === 'string'
+      ? tag_ids.split(',').map(Number).filter((n) => !isNaN(n))
+      : tag_ids;
+    if (arr.length > 0) {
+      paramCount++;
+      const tagPlaceholder = `$${paramCount}`;
+      paramCount++;
+      const countPlaceholder = `$${paramCount}`;
+      conditions.push(`p.id IN (
+        SELECT ptj.pin_id FROM pin_tags_join ptj
+        WHERE ptj.tag_id = ANY(${tagPlaceholder})
+        GROUP BY ptj.pin_id
+        HAVING COUNT(*) = ${countPlaceholder}
+      )`);
+      values.push(arr);
+      values.push(arr.length);
+    }
+  }
+
+  const whereClause = conditions.length > 0
+    ? `WHERE ${conditions.join(' AND ')}`
+    : '';
+
+  const countResult = await pool.query(`SELECT COUNT(*) FROM pins p ${whereClause};`, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+
+  paramCount++;
+  const limitPlaceholder = `$${paramCount}`;
+  paramCount++;
+  const offsetPlaceholder = `$${paramCount}`;
+
+  const dataQuery = `
+    SELECT p.id, p.label, p.price, p.thumbnail, p.img, p.description, p.pack_id, pk.name AS pack_name
+    FROM pins p
+    LEFT JOIN pin_packs pk ON p.pack_id = pk.id
+    ${whereClause}
+    ORDER BY p.id DESC
+    LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder};
   `;
-  const result = await pool.query(query);
-  return result.rows;
+
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
 };
 
 const createNewPin = async (pinData) => {
@@ -139,12 +191,38 @@ const fetchPinsByPackId = async (packId) => {
   return result.rows;
 };
 
+// 7. Admin: Fetch ALL pins (including non-public)
+const fetchAllPins = async ({ page = 1, limit = 20, is_public } = {}) => {
+  const offset = (page - 1) * limit;
+  const values = [];
+  let whereClause = '';
+  let paramCount = 0;
+  if (is_public !== undefined) {
+    paramCount++;
+    whereClause = ` WHERE p.is_public = $${paramCount}`;
+    values.push(is_public);
+  }
+  const countQuery = `SELECT COUNT(*) FROM pins p${whereClause};`;
+  const countResult = await pool.query(countQuery, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+  const dataQuery = `
+    SELECT p.*, pk.name AS pack_name
+    FROM pins p
+    LEFT JOIN pin_packs pk ON p.pack_id = pk.id
+    ${whereClause}
+    ORDER BY p.id DESC
+    LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
+  `;
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
+};
+
 module.exports = {
   fetchAllPublicPins,
   createNewPin,
   fetchPinById,
   fetchPinsByPackId,
-  // modifyPin,
   partialModifyPin,
-  removePin
+  removePin,
+  fetchAllPins
 };

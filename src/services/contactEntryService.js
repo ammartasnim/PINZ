@@ -12,14 +12,29 @@ const createEntry = async (name, email, subject, message, userId = null) => {
 };
 
 // 2. Get all contact messages (Admin dashboard feed)
-const fetchAllEntries = async () => {
-  const query = `
+const fetchAllEntries = async ({ page = 1, limit = 20, status } = {}) => {
+  const offset = (page - 1) * limit;
+  const values = [];
+  let paramCount = 0;
+  let whereClause = '';
+  if (status) {
+    paramCount++;
+    whereClause = ` WHERE status = $${paramCount}`;
+    values.push(status);
+  }
+  const countQuery = `SELECT COUNT(*) FROM contact_entries${whereClause};`;
+  const countResult = await pool.query(countQuery, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+  
+  const dataQuery = `
     SELECT id, name, email, subject, message, status, user_id, created_at 
     FROM contact_entries 
-    ORDER BY created_at DESC;
+    ${whereClause}
+    ORDER BY created_at DESC
+    LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
   `;
-  const result = await pool.query(query);
-  return result.rows;
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
 };
 
 // 3. Get single entry by ID

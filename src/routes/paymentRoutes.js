@@ -30,6 +30,7 @@ router.get('/order/:orderId', authenticate, paymentController.getPaymentByOrder)
 router.post('/upload-proof/:orderId', authenticate, upload.single('proof'), paymentController.attachProof);
 
 // ── ADMIN ONLY ─────────────────────────────────────────────────────────────────
+router.get('/', authenticate, restrictTo('ADMIN'), paymentController.getAllPayments);
 router.post('/admin/approve/:orderId', authenticate, restrictTo('ADMIN'), paymentController.approveManualPayment);
 
 module.exports = router;

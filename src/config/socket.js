@@ -6,7 +6,7 @@ const userSockets = new Map(); // Stores active connections: userId -> socketId
 const initSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: "*", // Adjust this to your frontend URL later
+      origin: process.env.FRONTEND_URL,
       methods: ["GET", "POST"]
     }
   });

@@ -13,7 +13,7 @@ const createOrder = async (orderData, checkoutItems) => {
       gouvernorat, delegation, orderSource
     } = orderData;
 
-    let computedTotal = 0;
+    let totalQuantity = 0;
     const itemsWithPrices = [];
 
     // Fetch BOTH label and price securely from the db
@@ -24,17 +24,18 @@ const createOrder = async (orderData, checkoutItems) => {
       }
       
       const pinLabel = pinRes.rows[0].label;
-      const priceAtPurchase = parseFloat(pinRes.rows[0].price);
-      computedTotal += priceAtPurchase * parseInt(item.quantity);
+      const priceAtPurchase = 3;
+      totalQuantity += parseInt(item.quantity);
       
       itemsWithPrices.push({
         pinId: item.pinId,
         quantity: item.quantity,
         priceAtPurchase,
-        pinLabel // Keep track of the historical label snapshot
+        pinLabel
       });
     }
 
+    const computedTotal = Math.floor(totalQuantity / 2) * 5 + (totalQuantity % 2) * 3;
     const grandTotal = computedTotal + parseFloat(shippingFee);
 
     // Insert Main Order Row
@@ -99,17 +100,47 @@ const fetchOrderDetails = async (orderId) => {
 };
 
 // 3. Fetch purchase history for a specific customer account
-const fetchOrdersByUserId = async (userId) => {
-  const query = `SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC;`;
-  const result = await pool.query(query, [userId]);
-  return result.rows;
+const fetchOrdersByUserId = async (userId, { page = 1, limit = 20 } = {}) => {
+  const offset = (page - 1) * limit;
+  const countResult = await pool.query('SELECT COUNT(*) FROM orders WHERE user_id = $1;', [userId]);
+  const total = parseInt(countResult.rows[0].count, 10);
+  const query = `SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3;`;
+  const result = await pool.query(query, [userId, limit, offset]);
+  return { rows: result.rows, total };
 };
 
 // 4. Fetch all orders (Admin dashboard control)
-const fetchAllOrders = async () => {
-  const query = `SELECT * FROM orders ORDER BY created_at DESC;`;
-  const result = await pool.query(query);
-  return result.rows;
+const fetchAllOrders = async ({ page = 1, limit = 20, order_status, order_source } = {}) => {
+  const offset = (page - 1) * limit;
+  const conditions = [];
+  const values = [];
+  let paramCount = 0;
+  if (order_status) {
+    paramCount++;
+    conditions.push(`o.order_status = $${paramCount}`);
+    values.push(order_status);
+  }
+  if (order_source) {
+    paramCount++;
+    conditions.push(`o.order_source = $${paramCount}`);
+    values.push(order_source);
+  }
+  const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+  
+  const countQuery = `SELECT COUNT(*) FROM orders o${whereClause};`;
+  const countResult = await pool.query(countQuery, values);
+  const total = parseInt(countResult.rows[0].count, 10);
+  
+  const dataQuery = `
+    SELECT o.*, p.payment_status, p.payment_method
+    FROM orders o
+    LEFT JOIN payments p ON o.id = p.order_id
+    ${whereClause}
+    ORDER BY o.created_at DESC
+    LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
+  `;
+  const result = await pool.query(dataQuery, [...values, limit, offset]);
+  return { rows: result.rows, total };
 };
 
 // 5. Update order status flow (PENDING -> CONFIRMED -> DELIVERED)
@@ -119,10 +150,101 @@ const updateStatus = async (orderId, status) => {
   return result.rows[0];
 };
 
+// 6. Admin: Create custom order with optional new pin creation
+const adminCreateOrder = async (orderData, items) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const {
+      userId, customerName, customerNumber, customerSecondNum,
+      customerEmail, deliveryMethod, shippingFee, deliveryAddress,
+      gouvernorat, delegation, orderSource
+    } = orderData;
+
+    let totalQuantity = 0;
+    const orderItems = [];
+
+    for (const item of items) {
+      let pinId = item.pinId;
+      if (!pinId) {
+        const createPinQuery = `
+          INSERT INTO pins (label, price, is_public, thumbnail, img)
+          VALUES ($1, $2, false, $3, $4)
+          RETURNING id;
+        `;
+        const pinResult = await client.query(createPinQuery, [item.label, parseFloat(item.price), item.thumbnail || null, item.thumbnail || null]);
+        pinId = pinResult.rows[0].id;
+      }
+
+      let pinLabel;
+      if (item.label !== undefined) {
+        pinLabel = item.label;
+      } else {
+        const pinRes = await client.query('SELECT label FROM pins WHERE id = $1;', [pinId]);
+        if (pinRes.rows.length === 0) throw new Error(`Pin with ID ${pinId} does not exist.`);
+        pinLabel = pinRes.rows[0].label;
+      }
+
+      const quantity = parseInt(item.quantity) || 1;
+      const priceAtPurchase = 3;
+      totalQuantity += quantity;
+
+      orderItems.push({ pinId, quantity, priceAtPurchase, pinLabel });
+    }
+
+    const computedTotal = Math.floor(totalQuantity / 2) * 5 + (totalQuantity % 2) * 3;
+    const grandTotal = computedTotal + parseFloat(shippingFee || 0);
+
+    const orderQuery = `
+      INSERT INTO orders (
+        user_id, customer_name, customer_number, customer_second_num, customer_email,
+        delivery_method, shipping_fee, total, delivery_address, gouvernorat, delegation, order_source
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      RETURNING *;
+    `;
+
+    const orderValues = [
+      userId, customerName, customerNumber, customerSecondNum, customerEmail,
+      deliveryMethod, shippingFee, grandTotal, deliveryAddress, gouvernorat, delegation, orderSource || 'CUSTOM'
+    ];
+
+    const orderResult = await client.query(orderQuery, orderValues);
+    const savedOrder = orderResult.rows[0];
+
+    const itemInsertionQuery = `
+      INSERT INTO order_items (order_id, pin_id, quantity, price_at_purchase, pin_label)
+      VALUES ($1, $2, $3, $4, $5);
+    `;
+
+    for (const item of orderItems) {
+      await client.query(itemInsertionQuery, [
+        savedOrder.id, item.pinId, item.quantity, item.priceAtPurchase, item.pinLabel
+      ]);
+    }
+
+    const paymentQuery = `
+      INSERT INTO payments (order_id, amount, payment_method, payment_status)
+      VALUES ($1, $2, 'CASH', 'PENDING')
+      RETURNING *;
+    `;
+    const paymentResult = await client.query(paymentQuery, [savedOrder.id, grandTotal]);
+
+    await client.query('COMMIT');
+    return { ...savedOrder, items: orderItems, payment: paymentResult.rows[0] };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   createOrder,
   fetchOrderDetails,
   fetchOrdersByUserId,
   fetchAllOrders,
-  updateStatus
+  updateStatus,
+  adminCreateOrder
 };

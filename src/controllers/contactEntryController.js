@@ -22,8 +22,14 @@ const submitContact = async (req, res) => {
 // GET /api/contact (Admin Only)
 const getContacts = async (req, res) => {
   try {
-    const entries = await contactService.fetchAllEntries();
-    return res.status(200).json({ status: 'success', results: entries.length, data: entries });
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { status } = req.query;
+    const { rows, total } = await contactService.fetchAllEntries({ page, limit, status });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
   } catch (error) {
     console.error('Error in getContacts:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });

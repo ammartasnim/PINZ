@@ -1,68 +1,155 @@
-// src/controllers/userController.js (relevant parts only — merge into your existing file)
+// src/controllers/userController.js
 const userService = require('../services/userService');
+const refreshTokenService = require('../services/refreshTokenService');
 const jwt = require('jsonwebtoken');
 
 // ── COOKIE OPTIONS ────────────────────────────────────────────────────────────
-// httpOnly: JS on the page can never read this cookie — XSS can't steal it.
-// secure: only sent over HTTPS. Set to false in local dev over http://localhost
-//         (or use NODE_ENV check below), true in production.
-// sameSite: 'lax' is a sane default for a same-site frontend+backend setup;
-//           use 'none' (+ secure: true) only if frontend and backend are on
-//           genuinely different domains.
-const cookieOptions = {
+// Access token: short-lived, sent on every request.
+const accessCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days, matches JWT_EXPIRES_IN below
+  maxAge: 15 * 60 * 1000, // 15 minutes
 };
-
+ 
+// Refresh token: long-lived, only ever sent to the refresh endpoint.
+// Scoping the `path` means the browser won't attach this cookie on every
+// single API call — only when hitting /api/users/refresh — which limits
+// exposure if any other endpoint is ever compromised by something like
+// a malicious script making requests (CSRF-adjacent defense in depth).
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days, matches REFRESH_TOKEN_EXPIRY_DAYS
+  path: '/api/users/refresh',
+};
+ 
+// Helper so login and refresh both issue tokens the same way
+const issueTokenPair = async (res, user) => {
+  const accessToken = jwt.sign(
+    { id: user.id, role: user.role, username: user.username },
+    process.env.JWT_SECRET,
+    { expiresIn: '15m' }
+  );
+  const refreshToken = await refreshTokenService.issueRefreshToken(user.id);
+ 
+  res.cookie('token', accessToken, accessCookieOptions);
+  res.cookie('refreshToken', refreshToken, refreshCookieOptions);
+};
+ 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
-
+ 
 const login = async (req, res) => {
   try {
     const { identifier, password } = req.body;
-
+ 
     if (!identifier || !password) {
       return res.status(400).json({
         status: 'fail',
         message: 'Username/Email and password are required.'
       });
     }
-
+ 
     const user = await userService.verifyUserCredentials(identifier, password);
-
+ 
     if (!user) {
       return res.status(401).json({
         status: 'fail',
         message: 'Invalid credentials provided.'
       });
     }
-
-    const token = jwt.sign(
-      { id: user.id, role: user.role, username: user.username },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN ?? '7d' }
-    );
-
-    // Token now lives ONLY in the cookie — never in the JSON body.
-    res.cookie('token', token, cookieOptions);
-
-    return res.status(200).json({
-      status: 'success',
-      data: user
-    });
+ 
+    await issueTokenPair(res, user);
+ 
+    return res.status(200).json({ status: 'success', data: user });
   } catch (error) {
     console.error('Error inside login controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
 };
-
+ 
+// ── REFRESH ───────────────────────────────────────────────────────────────────
+// Called by the frontend's axios interceptor whenever a request 401s because
+// the short-lived access token expired. Issues a brand new pair (rotation).
+ 
+const refresh = async (req, res) => {
+  try {
+    const rawRefreshToken = req.cookies?.refreshToken;
+ 
+    if (!rawRefreshToken) {
+      return res.status(401).json({ status: 'fail', message: 'No refresh token provided.' });
+    }
+ 
+    let validation;
+    try {
+      validation = await refreshTokenService.validateRefreshToken(rawRefreshToken);
+    } catch (error) {
+      // Reuse detection: if someone presents an already-rotated or revoked
+      // token, that's a strong signal the token was stolen and the thief and
+      // the real user are now racing each other. Nuke every session for
+      // this user as a precaution — forces a clean re-login everywhere.
+      if (error.message === 'reused_token') {
+        // We can still read the userId out of the JWT payload even though
+        // validation failed at the DB layer — the signature itself is fine.
+        try {
+          const decoded = jwt.verify(rawRefreshToken, process.env.JWT_REFRESH_SECRET);
+          await refreshTokenService.revokeAllUserTokens(decoded.id);
+        } catch {
+          // If even the signature is invalid, there's no user to revoke for
+        }
+      }
+ 
+      res.clearCookie('token', { path: '/' });
+      res.clearCookie('refreshToken', { path: '/api/users/refresh' });
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Session expired or invalid. Please log in again.'
+      });
+    }
+ 
+    const { decoded, tokenRow } = validation;
+    const user = await userService.fetchUserById(decoded.id);
+ 
+    if (!user) {
+      return res.status(401).json({ status: 'fail', message: 'User no longer exists.' });
+    }
+ 
+    // Rotation: invalidate the presented token, issue a fresh pair
+    const newRefreshToken = await refreshTokenService.rotateRefreshToken(tokenRow, user.id);
+ 
+    const accessToken = jwt.sign(
+      { id: user.id, role: user.role, username: user.username },
+      process.env.JWT_SECRET,
+      { expiresIn: '15m' }
+    );
+ 
+    res.cookie('token', accessToken, accessCookieOptions);
+    res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);
+ 
+    return res.status(200).json({ status: 'success', data: user });
+  } catch (error) {
+    console.error('Error inside refresh controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+ 
 // ── LOGOUT ────────────────────────────────────────────────────────────────────
-// Clear the cookie server-side. This is the real logout now — the frontend
-// can't just "forget" the token anymore since it can't read it at all.
-
-const logout = (req, res) => {
-  res.clearCookie('token', cookieOptions);
+ 
+const logout = async (req, res) => {
+  try {
+    const rawRefreshToken = req.cookies?.refreshToken;
+    if (rawRefreshToken) {
+      await refreshTokenService.revokeToken(rawRefreshToken);
+    }
+  } catch (error) {
+    console.error('Error revoking token on logout:', error.message);
+    // Don't block logout on this — clear cookies regardless
+  }
+ 
+  res.clearCookie('token', { path: '/' });
+  res.clearCookie('refreshToken', { path: '/api/users/refresh' });
+ 
   return res.status(200).json({
     status: 'success',
     message: 'Logged out successfully.'
@@ -274,11 +361,16 @@ const changePassword = async (req, res) => {
 
 const deleteAccount = async (req, res) => {
   try {
+    await refreshTokenService.revokeAllUserTokens(req.user.id);
+
     const deletedUser = await userService.deleteUserById(req.user.id);
 
     if (!deletedUser) {
       return res.status(404).json({ status: 'fail', message: 'User not found.' });
     }
+
+    res.clearCookie('token', { path: '/' });
+    res.clearCookie('refreshToken', { path: '/api/users/refresh' });
 
     return res.status(200).json({
       status: 'success',
@@ -307,13 +399,63 @@ const getNotifications = async (req, res) => {
 };
 
 
+// ── ADMIN: GET ALL USERS ───────────────────────────────────────────────────────
+
+const getAllUsers = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { role } = req.query;
+    const { rows, total } = await userService.fetchAllUsers({ page, limit, role });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
+  } catch (error) {
+    console.error('Error inside getAllUsers controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+const adminUpdateUser = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(400).json({ status: 'fail', message: 'Invalid user ID.' });
+    }
+    if (Object.keys(req.body).length === 0) {
+      return res.status(400).json({ status: 'fail', message: 'No fields provided to update.' });
+    }
+
+    const updatedUser = await userService.adminUpdateUser(id, req.body);
+
+    if (!updatedUser) {
+      return res.status(400).json({ status: 'fail', message: 'No valid fields were provided.' });
+    }
+
+    return res.status(200).json({ status: 'success', data: updatedUser });
+  } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({ status: 'fail', message: 'Email or username is already taken.' });
+    }
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ status: 'fail', message: error.message });
+    }
+    console.error('Error inside adminUpdateUser controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
 module.exports = {
   register,
   login,
+  refresh,
   logout,
   getProfile,
   updateInfo,
   changePassword,
   deleteAccount,
-  getNotifications
+  getNotifications,
+  getAllUsers,
+  adminUpdateUser,
 };

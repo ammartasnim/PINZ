@@ -196,10 +196,28 @@ const approveManualPayment = async (req, res) => {
   }
 };
 
+// GET /api/payments (Admin Only)
+const getAllPayments = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const { payment_status } = req.query;
+    const { rows, total } = await paymentService.fetchAllPayments({ page, limit, payment_status });
+    return res.status(200).json({
+      status: 'success', results: rows.length, total, page, limit,
+      totalPages: Math.ceil(total / limit), data: rows
+    });
+  } catch (error) {
+    console.error('Error in getAllPayments:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error.' });
+  }
+};
+
 module.exports = {
   initiatePayment,
   getPaymentByOrder,
   attachProof,
   konnectWebhook,
-  approveManualPayment
+  approveManualPayment,
+  getAllPayments
 };
