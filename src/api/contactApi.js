@@ -9,8 +9,8 @@ export const submitContact = async ({ name, email, subject, message }) => {
 };
 
 // Admin Protected: Get all contact form submissions
-export const getAllContacts = async () => {
-  const response = await API.get('/contact');
+export const getAllContacts = async (params = {}) => {
+  const response = await API.get('/contact', { params });
   return response.data; // Shape: { status: 'success', results: N, data: [ { id, name, email, subject, message, status, created_at }, ... ] }
 };
 

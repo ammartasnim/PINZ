@@ -3,49 +3,73 @@ import axios from 'axios';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api',
-  withCredentials: true, // REQUIRED — tells the browser to send/receive the httpOnly cookie
+  withCredentials: true, // sends/receives httpOnly cookies automatically
 });
 
-// No request interceptor needed anymore — the browser attaches the cookie
-// automatically on every request. We can't read it in JS, and we don't need to.
+// ── AUTO-REFRESH ON 401 ────────────────────────────────────────────────────────
+// If a request fails because the (short-lived) access token expired, silently
+// call /users/refresh, then retry the original request once. The user never
+// notices their 15-minute access token expired — it just works.
+//
+// `isRefreshing` + `pendingQueue` exist to handle the case where SEVERAL
+// requests 401 at the same moment (e.g. a page loads and fires 4 API calls
+// at once, all using the same expired token). Without this, you'd fire 4
+// simultaneous refresh calls, and the rotation logic would make 3 of them
+// fail with "reused_token" since only the first rotation actually succeeds.
+let isRefreshing = false;
+let pendingQueue = [];
 
-// Keep the 401 handling for expired/invalid sessions.
+const processQueue = (error) => {
+  pendingQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve();
+  });
+  pendingQueue = [];
+};
+
 API.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // Nothing to manually clear here — the cookie is server-controlled.
-    // AuthContext just reacts to the failed request by setting user to null.
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Only handle 401s, only retry once per request (avoid infinite loops),
+    // and never try to refresh the refresh-call itself.
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url.includes('/users/refresh') &&
+      !originalRequest.url.includes('/users/login')
+    ) {
+      if (isRefreshing) {
+        // A refresh is already in flight — queue this request and wait
+        return new Promise((resolve, reject) => {
+          pendingQueue.push({ resolve, reject });
+        })
+          .then(() => API(originalRequest))
+          .catch((err) => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        await API.post('/users/refresh');
+        processQueue(null);
+        return API(originalRequest); // retry the original request with the new token
+      } catch (refreshError) {
+        processQueue(refreshError);
+        // Refresh itself failed — the session is genuinely over.
+        // Let AuthContext's own /users/me check (or this rejection bubbling
+        // up) handle showing the logged-out state. We don't redirect here
+        // directly to keep this file UI-agnostic.
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
     return Promise.reject(error);
   }
 );
 
 export default API;
-// // src/api/axios.js
-// import axios from 'axios';
-
-// const API = axios.create({
-//   baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api',
-// });
-
-// // Attach the JWT to every outgoing request automatically
-// API.interceptors.request.use((config) => {
-//   const token = localStorage.getItem('token');
-//   if (token) {
-//     config.headers.Authorization = `Bearer ${token}`;
-//   }
-//   return config;
-// });
-
-// // Global 401 handling — if the token is invalid/expired, clear it.
-// // We don't force-redirect here; AuthContext reacts to the cleared token instead.
-// API.interceptors.response.use(
-//   (response) => response,
-//   (error) => {
-//     if (error.response?.status === 401) {
-//       localStorage.removeItem('token');
-//     }
-//     return Promise.reject(error);
-//   }
-// );
-
-// export default API;

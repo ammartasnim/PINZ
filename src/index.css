@@ -1,4 +1,25 @@
 @import "tailwindcss";
+@theme {
+  --font-sans: "PerfectDOS", "Courier New", Courier, monospace;
+  --font-bsod: "PerfectDOS", "Courier New", Courier, monospace;
+}
+@font-face {
+  font-family: 'PerfectDOS';
+  src: url('./assets/Perfect DOS VGA 437 Win.ttf') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+body, html, #root, * {
+  /* Applies the custom cursor to the entire site */
+  cursor: url('/cursor.png') 0 0, auto !important;
+}
+
+/* Optional: Change the cursor specifically when hovering over links or buttons
+a, button, Link {
+  cursor: url('./assets/hand.png') 12 0, pointer;
+} */
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -12,9 +33,9 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --sans: "PerfectDOS", "Courier New", Courier, monospace;
+  --heading: "PerfectDOS", "Courier New", Courier, monospace;
+  --mono: "PerfectDOS", "Courier New", Courier, monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -53,23 +74,18 @@
 
 body {
   margin: 0;
+  background: url('./assets/windowsxpbackground.jpg') no-repeat center center fixed;
+  background-size: cover;
 }
 
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
 }
 
 h1,
 h2 {
-  font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
@@ -98,7 +114,6 @@ p {
 
 code,
 .counter {
-  font-family: var(--mono);
   display: inline-flex;
   border-radius: 4px;
   color: var(--text-h);
@@ -109,4 +124,8 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+.font-bsod {
+  font-family: "PerfectDOS", "Courier New", Courier, monospace !important;
 }

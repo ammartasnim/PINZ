@@ -29,12 +29,11 @@ export const AuthProvider = ({ children }) => {
   const login = async (identifier, password) => {
     setLoading(true);
     try {
-      // Backend sets the httpOnly cookie itself via Set-Cookie header.
-      // Response body now only contains the user object, no token.
       const response = await API.post('/users/login', { identifier, password });
-      setUser(response.data.data);
+      const userData = response.data.data;
+      setUser(userData);
       setLoading(false);
-      return { success: true };
+      return { success: true, user: userData };
     } catch (error) {
       setLoading(false);
       return {

@@ -5,8 +5,8 @@ import API from './axios';
 // ═══════════════════════════════════════════════════════════════════
 
 // Public: Fetch all active pins inventory
-export const getAllPins = async () => {
-  const response = await API.get('/pins');
+export const getAllPins = async (params = {}) => {
+  const response = await API.get('/pins', { params });
   return response.data; // Shape: { status: 'success', data: [ { id, label, price }, ... ] }
 };
 
@@ -119,6 +119,12 @@ export const updatePack = async (packId, packData) => {
 export const deletePack = async (packId) => {
   const response = await API.delete(`/packs/${packId}`);
   return response.data; // Shape: { status: 'success', message: '...' }
+};
+
+// Admin Protected: Assign pins to a pack
+export const assignPinsToPack = async (packId, pinIds) => {
+  const response = await API.post(`/packs/${packId}/pins`, { pinIds });
+  return response.data;
 };
 
 // ═══════════════════════════════════════════════════════════════════

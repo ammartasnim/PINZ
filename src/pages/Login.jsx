@@ -22,7 +22,7 @@ const Login = () => {
     setSubmitting(false);
 
     if (result.success) {
-      navigate('/');
+      navigate(result.user?.role === 'ADMIN' ? '/admin' : '/');
     } else {
       setError(result.message);
     }

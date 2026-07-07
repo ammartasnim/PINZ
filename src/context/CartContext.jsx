@@ -1,8 +1,8 @@
-// src/context/CartContext.jsx
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import * as cartApi from '../api/cartApi';
 
+const LS_KEY = 'pinz_cart';
 const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
@@ -10,40 +10,68 @@ export const CartProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-  // Automatically fetch the cart whenever an authenticated user logs in
   useEffect(() => {
-    const loadCart = async () => {
-      if (!user) {
-        setCartItems([]); // Wipe state if user logged out
-        return;
+    if (!user) {
+      const stored = localStorage.getItem(LS_KEY);
+      setCartItems(stored ? JSON.parse(stored) : []);
+      return;
+    }
+
+    const loadBackendCart = async () => {
+      const stored = localStorage.getItem(LS_KEY);
+      if (stored) {
+        const localItems = JSON.parse(stored);
+        const failedItems = [];
+        for (const item of localItems) {
+          try { await cartApi.addItemToCart(item.pin_id, item.quantity); } catch (e) { failedItems.push(item); }
+        }
+        if (failedItems.length > 0) {
+          localStorage.setItem(LS_KEY, JSON.stringify(failedItems));
+        } else {
+          localStorage.removeItem(LS_KEY);
+        }
       }
 
       setLoading(true);
       try {
         const result = await cartApi.fetchCart();
-        // Backend returns flat rows: { cart_item_id, pin_id, quantity, label, price, thumbnail, item_total }
         setCartItems(result.data?.items || []);
       } catch (error) {
-        console.error('Failed to load database cart:', error.message);
+        console.error('Failed to load cart:', error.message);
       } finally {
         setLoading(false);
       }
     };
-
-    loadCart();
+    loadBackendCart();
   }, [user]);
 
-  // Add item handler
-  // NOTE: we always re-fetch from the backend after a write instead of
-  // hand-rolling an optimistic merge. Your addItem() service returns
-  // { id, cart_id, pin_id, quantity } only — no label/price/thumbnail —
-  // so there isn't enough data to build a correct flat row on the client.
-  // A re-fetch keeps the shape consistent everywhere (no nested vs flat bugs).
-  const addToCart = async (pin, quantity = 1) => {
-    if (!user) return { success: false, message: 'Authentication required to buy.' };
+  const addToCart = async (item, quantity = 1) => {
+    const pinId = typeof item === 'object' ? item.id : item;
+
+    if (!user) {
+      const stored = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      const idx = stored.findIndex((i) => i.pin_id === pinId);
+      if (idx >= 0) {
+        stored[idx].quantity += quantity;
+        stored[idx].item_total = stored[idx].price * stored[idx].quantity;
+      } else {
+        const pinObj = typeof item === 'object' ? item : {};
+        stored.push({
+          pin_id: pinId,
+          quantity,
+          label: pinObj.label || `Pin #${pinId}`,
+          price: pinObj.price || 0,
+          thumbnail: pinObj.thumbnail || '',
+          item_total: (pinObj.price || 0) * quantity,
+        });
+      }
+      localStorage.setItem(LS_KEY, JSON.stringify(stored));
+      setCartItems(stored);
+      return { success: true };
+    }
 
     try {
-      await cartApi.addItemToCart(pin.id, quantity);
+      await cartApi.addItemToCart(pinId, quantity);
       await refreshCart();
       return { success: true };
     } catch (error) {
@@ -51,37 +79,55 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  // Modify quantity handler (handles increment / decrement flows)
   const updateQuantity = async (pinId, targetQuantity) => {
-    if (targetQuantity <= 0) {
-      return removeFromCart(pinId);
+    if (targetQuantity <= 0) return removeFromCart(pinId);
+
+    if (!user) {
+      const stored = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      const updated = stored.map((i) =>
+        i.pin_id === pinId ? { ...i, quantity: targetQuantity, item_total: i.price * targetQuantity } : i
+      );
+      localStorage.setItem(LS_KEY, JSON.stringify(updated));
+      setCartItems(updated);
+      return;
     }
 
     try {
       await cartApi.updateItemQuantity(pinId, targetQuantity);
       setCartItems((prev) =>
-        prev.map((item) =>
-          item.pin_id === pinId
-            ? { ...item, quantity: targetQuantity, item_total: item.price * targetQuantity }
-            : item
+        prev.map((i) =>
+          i.pin_id === pinId ? { ...i, quantity: targetQuantity, item_total: i.price * targetQuantity } : i
         )
       );
     } catch (error) {
-      console.error('Failed to sync updated quantity:', error.message);
+      console.error('Failed to update quantity:', error.message);
     }
   };
 
-  // Delete item handler
   const removeFromCart = async (pinId) => {
+    if (!user) {
+      const stored = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      const filtered = stored.filter((i) => i.pin_id !== pinId);
+      localStorage.setItem(LS_KEY, JSON.stringify(filtered));
+      setCartItems(filtered);
+      return;
+    }
+
     try {
       await cartApi.removeItemFromCart(pinId);
-      setCartItems((prev) => prev.filter((item) => item.pin_id !== pinId));
+      setCartItems((prev) => prev.filter((i) => i.pin_id !== pinId));
     } catch (error) {
-      console.error('Failed to remove item from database:', error.message);
+      console.error('Failed to remove item:', error.message);
     }
   };
 
   const clearCart = async () => {
+    if (!user) {
+      localStorage.removeItem(LS_KEY);
+      setCartItems([]);
+      return;
+    }
+
     try {
       await cartApi.clearUserCart();
       setCartItems([]);
@@ -90,8 +136,6 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  // Re-fetch the cart fresh from the backend — used after addToCart
-  // since the add endpoint doesn't return enough data to merge locally.
   const refreshCart = async () => {
     try {
       const result = await cartApi.fetchCart();
@@ -101,16 +145,22 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  // Total accumulators — using the flat shape (label/price/thumbnail directly on the item)
-  const getCartCount = () => cartItems.reduce((acc, item) => acc + item.quantity, 0);
-  const getCartTotal = () =>
-    cartItems.reduce((acc, item) => acc + parseFloat(item.item_total ?? item.price * item.quantity), 0);
+  const getCartCount = () => cartItems.reduce((acc, i) => acc + i.quantity, 0);
+  const getCartTotal = () => {
+    const totalQty = cartItems.reduce((acc, i) => acc + i.quantity, 0);
+    return Math.floor(totalQty / 2) * 5 + (totalQty % 2) * 3;
+  };
+
+  const cartCount = useMemo(() => getCartCount(), [cartItems]);
+  const cartTotal = useMemo(() => getCartTotal(), [cartItems]);
 
   return (
     <CartContext.Provider
       value={{
         cartItems,
         loading,
+        cartCount,
+        cartTotal,
         addToCart,
         updateQuantity,
         removeFromCart,
