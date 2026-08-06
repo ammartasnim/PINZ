@@ -8,7 +8,7 @@ const SALT_ROUNDS = 12;
 
 // Creates a new LOCAL user + seeds their NotificationPreference row atomically
 const registerUser = async (userData) => {
-  const { username, password, email, phone, secondary_phone, address } = userData;
+  const { username, password, email, phone, secondary_phone, address, full_name } = userData;
 
   // Hash the password before any DB interaction
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
@@ -19,9 +19,9 @@ const registerUser = async (userData) => {
     await client.query('BEGIN');
 
     const userQuery = `
-      INSERT INTO users (username, password, email, phone, secondary_phone, address, role, auth_provider)
-      VALUES ($1, $2, $3, $4, $5, $6, 'CLIENT', 'LOCAL')
-      RETURNING id, username, email, phone, secondary_phone, address, role, auth_provider;
+      INSERT INTO users (username, password, email, phone, secondary_phone, address, full_name, role, auth_provider)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'CLIENT', 'LOCAL')
+      RETURNING id, username, email, phone, secondary_phone, address, full_name, role, auth_provider;
     `;
     const userValues = [
       username,
@@ -29,7 +29,8 @@ const registerUser = async (userData) => {
       email,
       phone ?? null,
       secondary_phone ?? null,
-      address ?? null
+      address ?? null,
+      full_name ?? null
     ];
     const userResult = await client.query(userQuery, userValues);
     const newUser = userResult.rows[0];
@@ -82,7 +83,7 @@ const verifyUserCredentials = async (email, password) => {
 
 const fetchUserById = async (id) => {
   const query = `
-    SELECT id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at
+    SELECT id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider, created_at
     FROM users
     WHERE id = $1;
   `;
@@ -104,6 +105,7 @@ const modifyUserInfo = async (id, userData) => {
     phone:           (val) => val ?? null,
     secondary_phone: (val) => val ?? null,
     address:         (val) => val ?? null,
+    full_name:       (val) => val ?? null,
     gouvernorat:     (val) => val ?? null,
     delegation:      (val) => val ?? null,
   };
@@ -123,7 +125,7 @@ const modifyUserInfo = async (id, userData) => {
     UPDATE users
     SET ${fields.join(', ')}
     WHERE id = $${index}
-    RETURNING id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider;
+    RETURNING id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider;
   `;
 
   const result = await pool.query(query, values);
@@ -195,7 +197,7 @@ const fetchAllUsers = async ({ page = 1, limit = 20, role } = {}) => {
   const total = parseInt(countResult.rows[0].count, 10);
   
   const dataQuery = `
-    SELECT id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at
+    SELECT id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider, created_at
     FROM users
     ${whereClause}
     ORDER BY created_at DESC
@@ -246,7 +248,7 @@ const adminUpdateUser = async (id, userData) => {
   const values = [];
   let index = 1;
 
-  const allowedUpdates = ['username', 'email', 'phone', 'secondary_phone', 'address', 'gouvernorat', 'delegation', 'role'];
+  const allowedUpdates = ['username', 'email', 'phone', 'secondary_phone', 'address', 'full_name', 'gouvernorat', 'delegation', 'role'];
 
   if (userData.password !== undefined) {
     if (userData.password.length < 8) {
@@ -274,7 +276,7 @@ const adminUpdateUser = async (id, userData) => {
     UPDATE users
     SET ${fields.join(', ')}
     WHERE id = $${index}
-    RETURNING id, username, email, phone, secondary_phone, address, gouvernorat, delegation, role, auth_provider, created_at;
+    RETURNING id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider, created_at;
   `;
 
   const result = await pool.query(query, values);
