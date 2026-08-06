@@ -1,22 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import * as orderApi from '../api/orderApi';
+import XPToast from '../components/XPToast';
 
 const OrderDetail = () => {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     orderApi.getSingleOrder(id)
       .then((res) => setOrder(res.data))
-      .catch(() => setError('Order not found.'))
+      .catch(() => setToast({ title: 'Error', message: 'Order not found.', variant: 'error' }))
       .finally(() => setLoading(false));
   }, [id]);
 
   if (loading) return <div className="text-zinc-400 p-8">Loading order...</div>;
-  if (error) return <div className="text-red-400 p-8">{error}</div>;
   if (!order) return null;
 
   return (
@@ -61,6 +61,15 @@ const OrderDetail = () => {
             <span className="text-pink-400">{Number(order.total).toFixed(2)} TND</span>
           </div>
         </div>
+      )}
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
       )}
     </div>
   );

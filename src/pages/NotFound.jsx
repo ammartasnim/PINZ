@@ -32,7 +32,7 @@ const NotFound = () => (
           Technical Information: *** STOP: 0x000000D1 (0x0000000C, 0x00000002, 0x00000000, 0xF73120AE)
         </p>
 
-        <Link to="/" className="text-white font-bold text-xl inline-block mt-10 hover:bg-white hover:text-[#001aff] px-2 transition-colors duration-150">
+        <Link to="/home" className="text-white font-bold text-xl inline-block mt-10 hover:bg-white hover:text-[#001aff] px-2 transition-colors duration-150">
           Press any key or click here to return to Home _
         </Link>
       </div>

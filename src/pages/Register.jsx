@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import XPToast from '../components/XPToast';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -9,8 +10,9 @@ const Register = () => {
     email: '',
     password: '',
     phone: '',
+    full_name: '',
   });
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const { register } = useAuth();
@@ -22,7 +24,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setToast(null);
     setSubmitting(true);
 
     const result = await register(formData);
@@ -33,7 +35,7 @@ const Register = () => {
       // Registration doesn't auto-login (no token returned), send them to log in
       navigate('/login');
     } else {
-      setError(result.message);
+      setToast({ title: 'Error', message: result.message, variant: 'error' });
     }
   };
 
@@ -45,11 +47,14 @@ const Register = () => {
       >
         <h1 className="mb-6 text-xl font-bold text-white">Create account</h1>
 
-        {error && (
-          <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
-            {error}
-          </div>
-        )}
+        <label className="mb-1 block text-sm text-zinc-400">Full Name (optional)</label>
+        <input
+          type="text"
+          name="full_name"
+          value={formData.full_name}
+          onChange={handleChange}
+          className="mb-4 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
+        />
 
         <label className="mb-1 block text-sm text-zinc-400">Username</label>
         <input
@@ -106,6 +111,15 @@ const Register = () => {
           </Link>
         </p>
       </form>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

@@ -18,7 +18,7 @@ const AdminClients = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [roleFilter, setRoleFilter] = useState('');
   const [editUser, setEditUser] = useState(null);
-  const [formData, setFormData] = useState({ username: '', email: '', phone: '', secondary_phone: '', address: '', password: '' });
+  const [formData, setFormData] = useState({ username: '', email: '', phone: '', secondary_phone: '', full_name: '', address: '', password: '' });
   const [saving, setSaving] = useState(false);
 
   const fetchUsers = (p, role) => {
@@ -39,7 +39,7 @@ const AdminClients = () => {
   useEffect(() => { fetchUsers(page, roleFilter); }, [page, roleFilter]);
 
   const openEdit = (user) => {
-    setFormData({ username: user.username || '', email: user.email || '', phone: user.phone || '', secondary_phone: user.secondary_phone || '', address: user.address || '', password: '' });
+    setFormData({ username: user.username || '', email: user.email || '', phone: user.phone || '', secondary_phone: user.secondary_phone || '', full_name: user.full_name || '', address: user.address || '', password: '' });
     setEditUser(user);
   };
 
@@ -141,6 +141,12 @@ const AdminClients = () => {
               <button onClick={() => setEditUser(null)} className="text-zinc-400 hover:text-white text-lg">&times;</button>
             </div>
             <div className="space-y-3">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Full Name</label>
+                <input type="text" value={formData.full_name}
+                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
+              </div>
               {editUser.role === 'CLIENT' && (
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Username</label>

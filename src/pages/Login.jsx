@@ -1,12 +1,14 @@
 // src/pages/Login.jsx
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import XPToast from '../components/XPToast';
 
 const Login = () => {
-  const [identifier, setIdentifier] = useState('');
+  const [searchParams] = useSearchParams();
+  const [identifier, setIdentifier] = useState(searchParams.get('username') || '');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const { login } = useAuth();
@@ -14,7 +16,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setToast(null);
     setSubmitting(true);
 
     const result = await login(identifier, password);
@@ -22,9 +24,9 @@ const Login = () => {
     setSubmitting(false);
 
     if (result.success) {
-      navigate(result.user?.role === 'ADMIN' ? '/admin' : '/');
+      navigate(result.user?.role === 'ADMIN' ? '/admin' : '/home');
     } else {
-      setError(result.message);
+      setToast({ title: 'Error', message: result.message, variant: 'error' });
     }
   };
 
@@ -35,12 +37,6 @@ const Login = () => {
         className="w-full max-w-sm rounded-lg border border-zinc-800 bg-zinc-900 p-6"
       >
         <h1 className="mb-6 text-xl font-bold text-white">Sign in</h1>
-
-        {error && (
-          <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
-            {error}
-          </div>
-        )}
 
         <label className="mb-1 block text-sm text-zinc-400">Username or Email</label>
         <input
@@ -75,6 +71,15 @@ const Login = () => {
           </Link>
         </p>
       </form>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

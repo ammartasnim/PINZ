@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useCart } from '../context/CartContext';
@@ -12,12 +12,14 @@ import circleHoveredImg from '../assets/circle hovered.png';
 import startBtnImg from '../assets/start btn.png';
 import startBtnPressedImg from '../assets/startb btn pressed.png';
 import TabButton from './TabButton';
+import cartImg from '../assets/cart.png';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useNotifications();
   const { cartCount } = useCart();
   const location = useLocation();
+  const navigate = useNavigate();
   const [startOpen, setStartOpen] = useState(false);
   const startRef = useRef(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -84,10 +86,11 @@ const Navbar = () => {
             <div className="absolute bottom-full left-0 bg-white text-black shadow-xl py-1 w-48 border border-gray-200">
               {user?.role !== 'ADMIN' && (
                 <>
-                  <Link to="/" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Home</Link>
+                  <Link to="/home" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Home</Link>
                   <Link to="/catalog" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Catalog</Link>
                   <Link to="/contact" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Contact</Link>
                   <Link to="/cart" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Cart</Link>
+                  <button onClick={async () => { await logout(); closeStart(); navigate('/'); }} className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">Landing</button>
                   {user && <Link to="/favorites" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Wishlist</Link>}
                   {user && <Link to="/orders" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Orders</Link>}
                   {user && <Link to="/profile" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Profile</Link>}
@@ -106,6 +109,8 @@ const Navbar = () => {
                   <Link to="/admin/clients" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">👥 Clients</Link>
                   <Link to="/admin/payments" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">💳 Payments</Link>
                   <Link to="/admin/contacts" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">✉️ Support</Link>
+                  <div className="border-t border-gray-200 my-1" />
+                  <button onClick={async () => { await logout(); closeStart(); navigate('/'); }} className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">Landing</button>
                 </>
               )}
               <div className="border-t border-gray-200 my-1" />
@@ -126,10 +131,10 @@ const Navbar = () => {
             </>
           ) : (
             <>
-              <TabButton to="/" active={location.pathname === '/'}>Home</TabButton>
+              <TabButton to="/home" active={location.pathname === '/home'}>Home</TabButton>
               <TabButton to="/catalog" active={location.pathname === '/catalog'}>Catalog</TabButton>
               <TabButton to="/contact" active={location.pathname === '/contact'}>Contact</TabButton>
-              <TabButton to="/cart" badge={cartCount} active={location.pathname === '/cart'}>🛒</TabButton>
+              <TabButton to="/cart" badge={cartCount} active={location.pathname === '/cart'}><img src={cartImg} alt="Cart" className="h-4 w-4" /></TabButton>
               {user && <TabButton to="/favorites" active={location.pathname === '/favorites'}>Wishlist</TabButton>}
               {user && <TabButton to="/profile" active={location.pathname === '/profile'}>Profile</TabButton>}
               {user && (

@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import * as orderApi from '../../api/orderApi';
 import * as paymentApi from '../../api/paymentApi';
+import XPToast from '../../components/XPToast';
 
 const AdminOrderDetail = () => {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [msg, setMsg] = useState('');
+  const [toast, setToast] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('CASH');
 
   const fetchData = () => {
@@ -29,29 +30,29 @@ const AdminOrderDetail = () => {
 
   const handleStatusChange = (newStatus) => {
     orderApi.updateOrderStatus(id, newStatus)
-      .then((res) => { setOrder(res.data); setMsg(`Status updated to ${newStatus}`); })
-      .catch(() => setMsg('Failed to update status'))
-      .then(() => setTimeout(() => setMsg(''), 3000));
+      .then((res) => {
+        setOrder(res.data);
+        setToast({ title: 'Success', message: `Status updated to ${newStatus}`, variant: 'success' });
+      })
+      .catch(() => setToast({ title: 'Error', message: 'Failed to update status', variant: 'error' }));
   };
 
   const handleApprovePayment = () => {
     paymentApi.approveManualPayment(id)
       .then(() => {
-        setMsg('Payment approved!');
+        setToast({ title: 'Success', message: 'Payment approved!', variant: 'success' });
         fetchData();
       })
-      .catch(() => setMsg('Failed to approve payment'))
-      .then(() => setTimeout(() => setMsg(''), 3000));
+      .catch(() => setToast({ title: 'Error', message: 'Failed to approve payment', variant: 'error' }));
   };
 
   const handleCreatePayment = () => {
     paymentApi.initiatePayment(id, Number(order.total), paymentMethod)
       .then(() => {
-        setMsg('Payment created!');
+        setToast({ title: 'Success', message: 'Payment created!', variant: 'success' });
         fetchData();
       })
-      .catch((err) => setMsg(err.response?.data?.message || 'Failed to create payment'))
-      .then(() => setTimeout(() => setMsg(''), 3000));
+      .catch((err) => setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to create payment', variant: 'error' }));
   };
 
   if (loading) return <div className="text-zinc-400 p-8">Loading order...</div>;
@@ -60,12 +61,6 @@ const AdminOrderDetail = () => {
   return (
     <div className="text-white max-w-4xl">
       <Link to="/admin/orders" className="text-pink-500 hover:underline text-sm">&larr; Back to orders</Link>
-
-      {msg && (
-        <div className="mt-3 mb-3 rounded border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-400">
-          {msg}
-        </div>
-      )}
 
       <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
@@ -191,6 +186,15 @@ const AdminOrderDetail = () => {
           </div>
         </div>
       </div>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import * as orderApi from '../api/orderApi';
 import Pagination from '../components/Pagination';
+import XPToast from '../components/XPToast';
 
 const LIMIT = 20;
 
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -20,12 +21,11 @@ const MyOrders = () => {
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
       })
-      .catch(() => setError('Failed to load orders.'))
+      .catch(() => setToast({ title: 'Error', message: 'Failed to load orders.', variant: 'error' }))
       .finally(() => setLoading(false));
   }, [page]);
 
   if (loading) return <div className="text-zinc-400 p-8">Loading orders...</div>;
-  if (error) return <div className="text-red-400 p-8">{error}</div>;
 
   return (
     <div className="text-white max-w-3xl mx-auto">
@@ -63,6 +63,15 @@ const MyOrders = () => {
           </div>
           <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </>
+      )}
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
       )}
     </div>
   );

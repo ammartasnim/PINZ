@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createPin, updatePin, getAllTags, getAllPacks, getPinDetails, addTag, removeTag, getTagsByPin, createTag } from '../../api/pinApi';
+import XPToast from '../../components/XPToast';
 
 const CreatePin = () => {
   const { id } = useParams();
@@ -23,7 +24,7 @@ const CreatePin = () => {
   const [packSearch, setPackSearch] = useState('');
   const [packOpen, setPackOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [creatingTag, setCreatingTag] = useState(false);
 
   const thumbRef = useRef(null);
@@ -102,19 +103,19 @@ const CreatePin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setToast(null);
 
     if (!form.label || !form.price) {
-      setError('Label and price are required.');
+      setToast({ title: 'Error', message: 'Label and price are required.', variant: 'error' });
       return;
     }
 
     if (!isEdit && !thumbnailFile && !existingThumbnail) {
-      setError('Please select a thumbnail image.');
+      setToast({ title: 'Error', message: 'Please select a thumbnail image.', variant: 'error' });
       return;
     }
     if (!isEdit && !imgFile && !existingImg) {
-      setError('Please select a full image.');
+      setToast({ title: 'Error', message: 'Please select a full image.', variant: 'error' });
       return;
     }
 
@@ -158,7 +159,7 @@ const CreatePin = () => {
       }
       navigate('/admin/pins');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save pin.');
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to save pin.', variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -167,8 +168,6 @@ const CreatePin = () => {
   return (
     <div className="text-white max-w-2xl">
       <h1 className="text-2xl font-bold mb-6">{isEdit ? 'Edit Pin' : 'Create Pin'}</h1>
-
-      {error && <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4" encType="multipart/form-data">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 space-y-3">
@@ -277,6 +276,15 @@ const CreatePin = () => {
           </button>
         </div>
       </form>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

@@ -1,5 +1,8 @@
+// src/components/LocationSelector.jsx
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import cities from '../assets/cities.json';
+import { detectLocationFromAddress } from '../utils/cityLookup';
 
 const governorates = cities.FR.Tunisie.governorates.map((g) => g.nom);
 
@@ -8,13 +11,26 @@ const getDelegations = (gov) => {
   return g ? g.delegations.map((d) => d.nom) : [];
 };
 
-const LocationSelector = ({ gouvernorat, delegation, onChange }) => {
+// Props:
+//   gouvernorat, delegation, onChange — same as before, unchanged
+//   address — NEW: the address field value to watch for auto-detection
+//   showAutoDetect — NEW: opt-out flag, defaults to true
+//   onAutoDetect — NEW: callback fired when a location is auto-detected.
+//     When provided, the inline banner is replaced by the caller (e.g. a toast).
+const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', showAutoDetect = true, onAutoDetect }) => {
   const [govSearch, setGovSearch] = useState('');
   const [delSearch, setDelSearch] = useState('');
   const [govOpen, setGovOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
+  const [autoDetected, setAutoDetected] = useState(false);
+  const [govPos, setGovPos] = useState(null);
+  const [delPos, setDelPos] = useState(null);
   const govRef = useRef(null);
   const delRef = useRef(null);
+  const govListRef = useRef(null);
+  const delListRef = useRef(null);
+  const debounceRef = useRef(null);
+  const userInteractedRef = useRef(false);
 
   const filteredGovs = governorates.filter((g) =>
     !govSearch || g.toLowerCase().includes(govSearch.toLowerCase())
@@ -25,8 +41,11 @@ const LocationSelector = ({ gouvernorat, delegation, onChange }) => {
     !delSearch || d.toLowerCase().includes(delSearch.toLowerCase())
   );
 
+  // Click-outside handler — unchanged from your original
   useEffect(() => {
     const handleClick = (e) => {
+      if (govListRef.current && govListRef.current.contains(e.target)) return;
+      if (delListRef.current && delListRef.current.contains(e.target)) return;
       if (govRef.current && !govRef.current.contains(e.target)) setGovOpen(false);
       if (delRef.current && !delRef.current.contains(e.target)) setDelOpen(false);
     };
@@ -34,65 +53,158 @@ const LocationSelector = ({ gouvernorat, delegation, onChange }) => {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
+  // Measure the field position after paint (and after any focus-scroll), so
+  // the fixed-position dropdown list lines up even near the bottom of the page.
+  useEffect(() => {
+    if (!govOpen) return;
+    const id = requestAnimationFrame(() => {
+      if (govRef.current) {
+        const r = govRef.current.getBoundingClientRect();
+        setGovPos({ top: r.bottom, left: r.left, width: r.width });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [govOpen]);
+
+  useEffect(() => {
+    if (!delOpen) return;
+    const id = requestAnimationFrame(() => {
+      if (delRef.current) {
+        const r = delRef.current.getBoundingClientRect();
+        setDelPos({ top: r.bottom, left: r.left, width: r.width });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [delOpen]);
+
+  // Clear any stale delegation search when the governorate changes
+  useEffect(() => {
+    setDelSearch('');
+  }, [gouvernorat]);
+
+  // watch the address prop and auto-detect after 400ms debounce
+  useEffect(() => {
+    if (!showAutoDetect || !address) return;
+
+    userInteractedRef.current = false;
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      if (userInteractedRef.current) return;
+      const detected = detectLocationFromAddress(address);
+      if (detected && (detected.gouvernorat !== gouvernorat || detected.delegation !== delegation)) {
+        onChange('gouvernorat', detected.gouvernorat);
+        onChange('delegation', detected.delegation);
+        setAutoDetected(true);
+        if (onAutoDetect) onAutoDetect();
+      }
+    }, 400);
+
+    return () => clearTimeout(debounceRef.current);
+  }, [address, gouvernorat, delegation, onChange, showAutoDetect, onAutoDetect]);
+
+
+
   return (
     <>
-      <div ref={govRef} className="relative">
-        <label className="block text-sm text-zinc-400 mb-1">Governorate</label>
-        {govOpen ? (
-          <>
-            <input type="text" value={govSearch} onChange={(e) => setGovSearch(e.target.value)} autoFocus
-              placeholder="Search governorates..." className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-pink-500" />
-            <div className="absolute z-20 w-full mt-1 rounded border border-zinc-700 bg-zinc-950 max-h-40 overflow-y-auto">
-              {filteredGovs.map((g) => (
-                <button key={g} type="button" onClick={() => { onChange('gouvernorat', g); onChange('delegation', ''); setGovSearch(''); setGovOpen(false); }}
-                  className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${gouvernorat === g ? 'text-pink-400' : 'text-white'}`}>
-                  {g}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : gouvernorat ? (
-          <button type="button" onClick={() => setGovOpen(true)}
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-left text-white hover:border-pink-500">
-            {gouvernorat}
+      {/* NEW: auto-detect hint banner — hidden when the caller handles it via onAutoDetect */}
+      {autoDetected && !onAutoDetect && (
+        <div className="flex items-center justify-between rounded border border-pink-500/30 bg-pink-500/10 px-3 py-2 text-xs text-pink-400">
+          <span>📍 Location auto-detected from your address</span>
+          <button
+            type="button"
+            onClick={() => {
+              userInteractedRef.current = true;
+              clearTimeout(debounceRef.current);
+              onChange('gouvernorat', '');
+              onChange('delegation', '');
+              setAutoDetected(false);
+            }}
+            className="ml-2 underline hover:text-pink-300"
+          >
+            Clear
           </button>
+        </div>
+      )}
+
+      {/* Governorate dropdown — XP styled by the scoped xp.css rules */}
+      <div ref={govRef} className="relative">
+        <label className="block mb-1">
+          Governorate
+          {autoDetected && <span className="ml-1 text-pink-500">✓</span>}
+        </label>
+        {govOpen ? (
+          <input type="text" value={govSearch} onChange={(e) => setGovSearch(e.target.value)} autoFocus
+            placeholder="Search governorates..." className="loc-field w-full" />
         ) : (
-          <input type="text" value={govSearch} onChange={(e) => { setGovSearch(e.target.value); setGovOpen(true); }}
-            onFocus={() => setGovOpen(true)} placeholder="Search governorates..."
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-pink-500" />
+          <button type="button" onClick={() => setGovOpen(true)}
+            className="loc-field w-full text-left">
+            {gouvernorat || 'Select governorate...'}
+          </button>
         )}
       </div>
 
+      {govOpen && govPos && createPortal(
+        <div ref={govListRef} className="xp-scope loc-menu" style={{
+          position: 'fixed',
+          top: govPos.top,
+          left: govPos.left,
+          width: govPos.width,
+          zIndex: 1000,
+          background: '#ece9d8',
+        }}>
+          <div className="max-h-40 overflow-y-auto">
+            {filteredGovs.map((g) => (
+              <button key={g} type="button" onClick={() => { userInteractedRef.current = true; clearTimeout(debounceRef.current); onChange('gouvernorat', g); onChange('delegation', ''); setGovSearch(''); setGovOpen(false); setAutoDetected(false); }}
+                className={`loc-item w-full text-left ${gouvernorat === g ? 'loc-item-selected' : ''}`}>
+                {g}
+              </button>
+            ))}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Delegation dropdown — XP styled by the scoped xp.css rules */}
       <div ref={delRef} className="relative">
-        <label className="block text-sm text-zinc-400 mb-1">Delegation</label>
+        <label className="block mb-1">
+          Delegation
+          {autoDetected && <span className="ml-1 text-pink-500">✓</span>}
+        </label>
         {!gouvernorat ? (
-          <div className="w-full rounded border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm text-zinc-600">
+          <div className="loc-field loc-disabled w-full">
             Select a governorate first
           </div>
         ) : delOpen ? (
-          <>
-            <input type="text" value={delSearch} onChange={(e) => setDelSearch(e.target.value)} autoFocus
-              placeholder="Search delegations..." className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-pink-500" />
-            <div className="absolute z-20 w-full mt-1 rounded border border-zinc-700 bg-zinc-950 max-h-40 overflow-y-auto">
-              {filteredDels.map((d) => (
-                <button key={d} type="button" onClick={() => { onChange('delegation', d); setDelSearch(''); setDelOpen(false); }}
-                  className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${delegation === d ? 'text-pink-400' : 'text-white'}`}>
-                  {d}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : delegation ? (
-          <button type="button" onClick={() => setDelOpen(true)}
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-left text-white hover:border-pink-500">
-            {delegation}
-          </button>
+          <input type="text" value={delSearch} onChange={(e) => setDelSearch(e.target.value)} autoFocus
+            placeholder="Search delegations..." className="loc-field w-full" />
         ) : (
-          <input type="text" value={delSearch} onChange={(e) => { setDelSearch(e.target.value); setDelOpen(true); }}
-            onFocus={() => setDelOpen(true)} placeholder="Search delegations..."
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-pink-500" />
+          <button type="button" onClick={() => setDelOpen(true)}
+            className="loc-field w-full text-left">
+            {delegation || 'Select delegation...'}
+          </button>
         )}
       </div>
+
+      {delOpen && delPos && createPortal(
+        <div ref={delListRef} className="xp-scope loc-menu" style={{
+          position: 'fixed',
+          top: delPos.top,
+          left: delPos.left,
+          width: delPos.width,
+          zIndex: 1000,
+          background: '#ece9d8',
+        }}>
+          <div className="max-h-40 overflow-y-auto">
+            {filteredDels.map((d) => (
+              <button key={d} type="button" onClick={() => { userInteractedRef.current = true; clearTimeout(debounceRef.current); onChange('delegation', d); setDelSearch(''); setDelOpen(false); setAutoDetected(false); }}
+                className={`loc-item w-full text-left ${delegation === d ? 'loc-item-selected' : ''}`}>
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 };

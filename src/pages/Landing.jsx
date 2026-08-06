@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import startupBg from '../assets/startup background.jpg';
+import offBtn1 from '../assets/off_btn1.png';
+import offBtn2 from '../assets/off btn 2.png';
+import offBtn3 from '../assets/off btn 3.png';
+import titleImg from '../assets/windowsxp title w line.png';
+import startupPfp from '../assets/startup pfp.png';
+
+const Landing = () => {
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
+  const [clicked, setClicked] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [shuttingDown, setShuttingDown] = useState(false);
+  const [showShutdownContent, setShowShutdownContent] = useState(false);
+  const [knownAccounts, setKnownAccounts] = useState(() => {
+    return JSON.parse(localStorage.getItem('pinz_known_accounts') || '[]');
+  });
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate('/home', { replace: true });
+    }
+  }, [user, loading, navigate]);
+
+  if (loading || user) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-black">
+        <div className="text-zinc-500 text-lg">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="relative h-screen w-screen flex items-center justify-center bg-cover bg-center"
+      style={{ backgroundImage: `url(${startupBg})` }}
+    >
+      <div
+        className="absolute flex items-center gap-3"
+        style={{ left: '13.4%', bottom: '4%' }}
+      >
+        <button
+          title="Turn off"
+          onClick={() => {
+            if (!shuttingDown) {
+              setClicked(true);
+              setShuttingDown(true);
+              setShowShutdownContent(true);
+              logout();
+              setTimeout(() => setShowShutdownContent(false), 3000);
+              setTimeout(() => {
+                setShuttingDown(false);
+                setClicked(false);
+              }, 5000);
+            }
+          }}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
+          <img
+            src={clicked ? offBtn3 : hovered ? offBtn2 : offBtn1}
+            alt=""
+          />
+        </button>
+        <span
+          className="text-white text-lg font-bold"
+          style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+        >
+          Turn off computer
+        </span>
+      </div>
+
+      <span
+        className="absolute text-white text-sm"
+        style={{ right: '15%', bottom: '4%', fontFamily: "'Trebuchet MS', Trebuchet, sans-serif", maxWidth: '360px', lineHeight: '1.5' }}
+      >
+        After you log in, you can add or change accounts.
+        Just go to the start menu and click logout.
+      </span>
+      <div className="-translate-x-1/4 -translate-y-6 flex flex-col items-end">
+        <img src={titleImg} alt="" />
+        <span
+          className="text-white text-base font-bold -translate-y-40 -translate-x-4/5"
+          style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+        >
+          To begin, click your user name
+        </span>
+      </div>
+
+      <div className={`absolute inset-0 z-50 bg-black flex items-center justify-center transition-opacity duration-1000 ${shuttingDown ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <div className={`flex items-center gap-3 transition-opacity duration-500 ${showShutdownContent ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <span
+            className="text-white text-lg"
+            style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+          >
+            Shutting down...
+          </span>
+        </div>
+      </div>
+
+      <div className="-translate-x-60 -translate-y-6 flex flex-col gap-2">
+        <button
+          onClick={() => navigate('/home')}
+          className="flex items-center gap-3 hover:bg-white/10 rounded p-1 transition-colors"
+        >
+          <div className="relative w-12 h-12">
+            <img src={startupPfp} alt="" className="w-12 h-12" />
+            <span
+              className="absolute text-white text-3xl font-bold drop-shadow-lg"
+              style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif", left: '50%', top: '50%', transform: 'translate(-50%, -50%)', lineHeight: 1 }}
+            >
+              G
+            </span>
+          </div>
+          <span
+            className="text-white text-base font-bold"
+            style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+          >
+            Guest
+          </span>
+        </button>
+
+        {knownAccounts.map((account) => (
+          <button
+            key={account}
+            onClick={() => navigate(`/login?username=${encodeURIComponent(account)}`)}
+            className="flex items-center gap-3 hover:bg-white/10 rounded p-1 transition-colors"
+          >
+            <div className="relative w-12 h-12">
+              <img src={startupPfp} alt="" className="w-12 h-12" />
+              <span
+                className="absolute text-white text-3xl font-bold drop-shadow-lg"
+                style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif", left: '50%', top: '50%', transform: 'translate(-50%, -50%)', lineHeight: 1 }}
+              >
+                {account.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <span
+              className="text-white text-base font-bold"
+              style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+            >
+              {account}
+            </span>
+          </button>
+        ))}
+
+        <button
+          onClick={() => navigate('/register')}
+          className="flex items-center gap-3 hover:bg-white/10 rounded p-1 transition-colors"
+        >
+          <div className="relative w-12 h-12">
+            <img src={startupPfp} alt="" className="w-12 h-12" />
+            <span
+              className="absolute text-white text-3xl font-bold drop-shadow-lg"
+              style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif", left: '50%', top: '50%', transform: 'translate(-50%, -50%)', lineHeight: 1 }}
+            >
+              U
+            </span>
+          </div>
+          <span
+            className="text-white text-base font-bold"
+            style={{ fontFamily: "'Trebuchet MS', Trebuchet, sans-serif" }}
+          >
+            New User
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default Landing;

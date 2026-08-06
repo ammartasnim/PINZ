@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import * as contactApi from '../api/contactApi';
+import contactIcon from '../assets/OE Inbox.png';
+import XPToast from '../components/XPToast';
 
 const Contact = () => {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState('');
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -13,51 +14,112 @@ const Contact = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setToast(null);
     setSubmitting(true);
     try {
       await contactApi.submitContact(form);
-      setSuccess('Message sent! We\'ll get back to you soon.');
       setForm({ name: '', email: '', subject: '', message: '' });
+      setToast({ title: 'Message Sent', message: "We'll get back to you soon." });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send message.');
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to send message.', variant: 'error' });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-xl mx-auto text-white">
-      <h1 className="text-2xl font-bold mb-6">Contact Us</h1>
-      {success && <div className="mb-4 rounded border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-400">{success}</div>}
-      {error && <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</div>}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm text-zinc-400 mb-1">Name</label>
-          <input type="text" name="name" value={form.name} onChange={handleChange} required
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+    // overflow-hidden on the outer container stops the page from growing a
+    // scrollbar due to the scaled element's visual overflow outside the
+    // original layout footprint. The fixed height + flex centering keeps
+    // the window perfectly centered without any margin hacks. The height
+    // subtracts the layout chrome (main's p-4 padding + the layout's pb-16)
+    // so the page itself never scrolls.
+    <div
+      className="xp-scope"
+      style={{
+        height: 'calc(100dvh - 6rem)',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <div
+        style={{
+          transform: 'scale(1.5)',
+          transformOrigin: 'center center',
+        }}
+      >
+        <div className="window" style={{ width: '36rem' }}>
+          <div className="title-bar">
+            <div className="title-bar-text flex items-center gap-1">
+              <img src={contactIcon} alt="Contact" className="h-4 w-4" />
+              Contact
+            </div>
+            <div className="title-bar-controls">
+              <button aria-label="Minimize" />
+              <button aria-label="Maximize" />
+              <button aria-label="Close" />
+            </div>
+          </div>
+
+          <div className="window-body">
+            <form onSubmit={handleSubmit} className="space-y-3">
+              {/* field-row-stacked normally stacks label then input with a gap.
+                  We override just the label font-size and collapse the gap
+                  between label and input using a negative margin on the input. */}
+              <style>{`
+                .contact-form .field-row-stacked label {
+                  font-size: 12px;
+                  margin-bottom: 1px;
+                  margin-left: 1px;
+                }
+                .contact-form .field-row-stacked input,
+                .contact-form .field-row-stacked textarea {
+                  margin-top: 1px;
+                }
+              `}</style>
+
+              <div className="contact-form space-y-3">
+                <div className="field-row-stacked">
+                  <label htmlFor="name">Name</label>
+                  <input id="name" name="name" type="text" value={form.name} onChange={handleChange} required className="w-full" />
+                </div>
+
+                <div className="field-row-stacked">
+                  <label htmlFor="email">Email</label>
+                  <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required className="w-full" />
+                </div>
+
+                <div className="field-row-stacked">
+                  <label htmlFor="subject">Subject</label>
+                  <input id="subject" name="subject" type="text" value={form.subject} onChange={handleChange} required className="w-full" />
+                </div>
+
+                <div className="field-row-stacked">
+                  <label htmlFor="message">Message</label>
+                  <textarea id="message" name="message" rows={5} value={form.message} onChange={handleChange} required className="w-full resize-y" />
+                </div>
+              </div>
+
+              <div className="flex justify-center gap-2 pt-2">
+                <button type="submit" disabled={submitting}>
+                  {submitting ? 'Sending...' : 'Submit'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-        <div>
-          <label className="block text-sm text-zinc-400 mb-1">Email</label>
-          <input type="email" name="email" value={form.email} onChange={handleChange} required
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-        </div>
-        <div>
-          <label className="block text-sm text-zinc-400 mb-1">Subject</label>
-          <input type="text" name="subject" value={form.subject} onChange={handleChange} required
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-        </div>
-        <div>
-          <label className="block text-sm text-zinc-400 mb-1">Message</label>
-          <textarea name="message" value={form.message} onChange={handleChange} required rows={5}
-            className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-y" />
-        </div>
-        <button type="submit" disabled={submitting}
-          className="rounded bg-pink-600 px-6 py-2 font-medium text-white hover:bg-pink-500 disabled:opacity-50">
-          {submitting ? 'Sending...' : 'Send Message'}
-        </button>
-      </form>
+      </div>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

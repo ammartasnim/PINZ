@@ -33,6 +33,13 @@ export const AuthProvider = ({ children }) => {
       const userData = response.data.data;
       setUser(userData);
       setLoading(false);
+
+      const knownAccounts = JSON.parse(localStorage.getItem('pinz_known_accounts') || '[]');
+      if (userData.username && !knownAccounts.includes(userData.username)) {
+        knownAccounts.push(userData.username);
+        localStorage.setItem('pinz_known_accounts', JSON.stringify(knownAccounts));
+      }
+
       return { success: true, user: userData };
     } catch (error) {
       setLoading(false);

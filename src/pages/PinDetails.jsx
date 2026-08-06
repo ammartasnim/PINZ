@@ -3,12 +3,16 @@ import { useParams, Link } from 'react-router-dom';
 import * as pinApi from '../api/pinApi';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import XPToast from '../components/XPToast';
+import heartsImg from '../assets/Hearts.png';
+import favoritesImg from '../assets/Favorites.png';
+import cartImg from '../assets/cart.png';
 
 const PinDetails = () => {
   const { id } = useParams();
   const [pin, setPin] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
   const [isLiked, setIsLiked] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
   const [tags, setTags] = useState([]);
@@ -34,7 +38,7 @@ const PinDetails = () => {
           setTags(res.data || []);
         }).catch(() => {});
       } catch (err) {
-        setError('Pin not found.');
+        setToast({ title: 'Error', message: 'Pin not found.', variant: 'error' });
       } finally {
         setLoading(false);
       }
@@ -71,7 +75,6 @@ const PinDetails = () => {
   };
 
   if (loading) return <div className="text-zinc-400 p-8">Loading pin...</div>;
-  if (error) return <div className="text-red-400 p-8">{error}</div>;
   if (!pin) return null;
 
   return (
@@ -101,23 +104,26 @@ const PinDetails = () => {
               <>
                 <button
                   onClick={handleLike}
-                  className={`px-4 py-2 rounded text-sm font-medium ${isLiked ? 'bg-pink-600 text-white' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  className={`px-4 py-2 rounded text-sm font-medium inline-flex items-center gap-1 ${isLiked ? 'bg-pink-600 text-white' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
                 >
-                  {isLiked ? '❤️ Liked' : '🤍 Like'}
+                  <img src={heartsImg} alt="" className="h-4 w-4" />
+                  {isLiked ? 'Liked' : 'Like'}
                 </button>
                 <button
                   onClick={handleFavorite}
-                  className={`px-4 py-2 rounded text-sm font-medium ${isFavorited ? 'bg-amber-600 text-white' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                  className={`px-4 py-2 rounded text-sm font-medium inline-flex items-center gap-1 ${isFavorited ? 'bg-amber-600 text-white' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
                 >
-                  {isFavorited ? '⭐ Saved' : '☆ Save'}
+                  <img src={favoritesImg} alt="" className="h-4 w-4" />
+                  {isFavorited ? 'Saved' : 'Save'}
                 </button>
               </>
             )}
             <button
               onClick={handleAddToCart}
-              className="px-4 py-2 rounded text-sm font-medium bg-pink-600 text-white hover:bg-pink-500"
+              className="px-4 py-2 rounded text-sm font-medium inline-flex items-center gap-1 bg-pink-600 text-white hover:bg-pink-500"
             >
-              🛒 Add to Cart
+              <img src={cartImg} alt="" className="h-4 w-4" />
+              Add to Cart
             </button>
             {!user && (
               <Link to="/login" className="text-pink-500 hover:underline text-sm ml-2 self-center">Sign in to like or save</Link>
@@ -125,6 +131,15 @@ const PinDetails = () => {
           </div>
         </div>
       </div>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

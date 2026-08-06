@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import * as orderApi from '../api/orderApi';
 import LocationSelector from '../components/LocationSelector';
+import XPToast from '../components/XPToast';
+
+const pairPrice = (q) => Math.floor(q / 2) * 5 + (q % 2) * 3;
 
 const Checkout = () => {
   const { cartItems, cartTotal, clearCart, loading: cartLoading } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
 
   const getShippingFee = (method) => {
     if (method === 'RAPID_POSTE') return 5;
@@ -23,12 +26,27 @@ const Checkout = () => {
     customerNumber: '',
     customerSecondNum: '',
     customerEmail: '',
-    deliveryMethod: 'RAPID_POSTE',
+    deliveryMethod: 'DELIVERY_SERVICE',
     deliveryAddress: '',
     gouvernorat: '',
     delegation: '',
-    paymentMethod: 'D17_MANUAL',
+    paymentMethod: 'CASH',
   });
+
+  useEffect(() => {
+    if (user) {
+      setForm((prev) => ({
+        ...prev,
+        customerName: user.full_name || user.username || '',
+        customerNumber: user.phone || '',
+        customerSecondNum: user.secondary_phone || '',
+        customerEmail: user.email || '',
+        deliveryAddress: user.address || '',
+        gouvernorat: user.gouvernorat || '',
+        delegation: user.delegation || '',
+      }));
+    }
+  }, [user]);
 
   const shippingFee = getShippingFee(form.deliveryMethod);
 
@@ -47,10 +65,10 @@ const Checkout = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setToast(null);
 
     if (cartItems.length === 0) {
-      setError('Your cart is empty.');
+      setToast({ title: 'Error', message: 'Your cart is empty.', variant: 'error' });
       return;
     }
 
@@ -80,7 +98,7 @@ const Checkout = () => {
         state: { order, payment, redirectUrl, paymentInstructions, paymentMethod: form.paymentMethod },
       });
     } catch (err) {
-      setError(err.response?.data?.message || 'Checkout failed. Please try again.');
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Checkout failed. Please try again.', variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +117,6 @@ const Checkout = () => {
   return (
     <div className="text-white max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold mb-6">Checkout</h1>
-      {error && <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</div>}
 
       <form onSubmit={handleSubmit}>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4">
@@ -128,6 +145,7 @@ const Checkout = () => {
             <LocationSelector
               gouvernorat={form.gouvernorat}
               delegation={form.delegation}
+              address={form.deliveryAddress}
               onChange={(field, value) => handleChange({ target: { name: field, value } })}
             />
             <div className="col-span-2">
@@ -182,7 +200,7 @@ const Checkout = () => {
           {cartItems.map((item) => (
             <div key={item.pin_id} className="flex justify-between text-sm py-1">
               <span>{item.label} × {item.quantity}</span>
-              <span>{Number(item.item_total ?? item.price * item.quantity).toFixed(2)} TND</span>
+              <span>{pairPrice(item.quantity)}.00 TND</span>
             </div>
           ))}
           <div className="border-t border-zinc-800 mt-2 pt-2 flex justify-between font-bold">
@@ -199,6 +217,15 @@ const Checkout = () => {
           {submitting ? 'Processing...' : `Place Order — ${(cartTotal + shippingFee).toFixed(2)} TND`}
         </button>
       </form>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

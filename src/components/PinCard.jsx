@@ -1,44 +1,101 @@
 import { Link } from 'react-router-dom';
+import cartImg from '../assets/cart.png';
+import favoritesImg from '../assets/Favorites.png';
+import heartsImg from '../assets/Hearts.png';
 
 const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited }) => {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900 overflow-hidden">
-      <Link to={`/pins/${pin.id}`}>
-        <div className="aspect-square bg-zinc-800 flex items-center justify-center text-zinc-600">
-          {pin.thumbnail ? (
-            <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-4xl">📌</span>
-          )}
-        </div>
-      </Link>
-      <div className="p-3">
-        <Link to={`/pins/${pin.id}`}>
-          <h3 className="text-white font-medium truncate">{pin.label}</h3>
+    <div 
+      className="window-body text-black flex flex-col h-full"
+      style={{
+        fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+        fontSize: '11px',
+        padding: '4px',
+      }}
+    >
+      <div>
+        {/* Thumbnail area with classic XP sunken inset border */}
+        <Link to={`/pins/${pin.id}`} className="block">
+          <div 
+            className="w-full aspect-square flex items-center justify-center bg-white overflow-hidden"
+            style={{
+              border: '2px solid',
+              borderColor: '#7f9db9 #ffffff #ffffff #7f9db9',
+              boxShadow: 'inset 1px 1px 0px #000000',
+            }}
+          >
+            {pin.thumbnail ? (
+              <img 
+                src={pin.thumbnail} 
+                alt={pin.label} 
+                className="xp-pin-thumb w-full h-full object-cover" 
+              />
+            ) : (
+              <span className="text-3xl">📌</span>
+            )}
+          </div>
         </Link>
-        <p className="text-pink-400 font-bold mt-1">{Number(pin.price).toFixed(2)} TND</p>
+
+        {/* Details section */}
+        <div className="pt-2 px-1">
+          <Link to={`/pins/${pin.id}`} className="no-underline text-black hover:underline">
+            <h3 className="m-0 font-normal text-xs truncate text-black" title={pin.label}>
+              {pin.label}
+            </h3>
+          </Link>
+          <p className="m-0 mt-1 font-bold text-xs text-black">
+            {Number(pin.price).toFixed(2)} TND
+          </p>
+        </div>
+      </div>
+
+      {/* Button action container */}
+      <div className="flex-1 mt-3 pt-1 flex flex-wrap content-center items-center gap-1">
         {onLike && (
           <button
+            type="button"
             onClick={() => onLike(pin)}
-            className={`mt-2 text-sm px-2 py-1 rounded ${isLiked ? 'bg-pink-600 text-white' : 'bg-zinc-800 text-zinc-400'}`}
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '2px 6px',
+              fontSize: '10px',
+              fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+            }}
           >
-            {isLiked ? '❤️ Liked' : '🤍 Like'}
+            <img src={heartsImg} alt="" className="h-3 w-3" />
+            {isLiked ? 'Liked' : 'Like'}
           </button>
         )}
+
         {onFavorite && (
           <button
+            type="button"
             onClick={() => onFavorite(pin)}
-            className={`mt-2 ml-1 text-sm px-2 py-1 rounded ${isFavorited ? 'bg-amber-600 text-white' : 'bg-zinc-800 text-zinc-400'}`}
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '2px 6px',
+              fontSize: '10px',
+              fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+            }}
           >
-            {isFavorited ? '⭐ Saved' : '☆ Save'}
+            <img src={favoritesImg} alt="" className="h-3 w-3" />
+            {isFavorited ? 'Saved' : 'Save'}
           </button>
         )}
+
         {onAddToCart && (
           <button
+            type="button"
             onClick={() => onAddToCart(pin)}
-            className="mt-2 ml-1 text-sm px-2 py-1 rounded bg-pink-600 text-white hover:bg-pink-500"
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '2px 6px',
+              fontSize: '10px',
+              fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+            }}
           >
-            🛒 Add to Cart
+            <img src={cartImg} alt="" className="h-3 w-3" />
+            Add
           </button>
         )}
       </div>

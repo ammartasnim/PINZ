@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { updateMyInfo, changeMyPassword } from '../api/userApi';
 import LocationSelector from '../components/LocationSelector';
+import XPToast from '../components/XPToast';
+import userIcon from '../assets/My Computer.png';
 
 const Profile = () => {
   const { user, refreshUser } = useAuth();
@@ -11,6 +13,7 @@ const Profile = () => {
     email: user?.email || '',
     phone: user?.phone || '',
     secondary_phone: user?.secondary_phone || '',
+    full_name: user?.full_name || '',
     address: user?.address || '',
     gouvernorat: user?.gouvernorat || '',
     delegation: user?.delegation || '',
@@ -18,25 +21,23 @@ const Profile = () => {
 
   const [passwordForm, setPasswordForm] = useState({ old_password: '', new_password: '' });
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState(null);
-  const [pwMsg, setPwMsg] = useState(null);
+  const [toast, setToast] = useState(null);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const handleLocationChange = (field, value) => setForm({ ...form, [field]: value });
+  const handleChange = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleLocationChange = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setMsg(null);
+    setToast(null);
     try {
       const payload = { ...form };
       Object.keys(payload).forEach((k) => { if (payload[k] === '') payload[k] = null; });
       await updateMyInfo(payload);
       await refreshUser();
-      setMsg({ type: 'success', text: 'Profile updated.' });
+      setToast({ title: 'Profile Updated', message: 'Profile updated successfully.' });
     } catch (err) {
-      const text = err.response?.data?.message || 'Failed to update profile.';
-      setMsg({ type: 'error', text });
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to update profile.', variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -45,14 +46,13 @@ const Profile = () => {
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setPwMsg(null);
+    setToast(null);
     try {
       await changeMyPassword(passwordForm.old_password, passwordForm.new_password);
       setPasswordForm({ old_password: '', new_password: '' });
-      setPwMsg({ type: 'success', text: 'Password changed.' });
+      setToast({ title: 'Password Changed', message: 'Password changed successfully.' });
     } catch (err) {
-      const text = err.response?.data?.message || 'Failed to change password.';
-      setPwMsg({ type: 'error', text });
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to change password.', variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -61,83 +61,255 @@ const Profile = () => {
   if (!user) return null;
 
   return (
-    <div className="text-white max-w-3xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">My Profile</h1>
+    <div
+      className="xp-scope"
+      style={{
+        minHeight: 'calc(100dvh - 6rem)',
+        overflow: 'hidden',
+        padding: '24px 40px 0',
+        position: 'relative',
+      }}
+    >
+      <style>{`
+        .profile-form .field-row-stacked {
+          display: flex;
+          flex-direction: column;
+          gap: 0px;
+          margin-bottom: 4px;
+        }
+        .profile-form .field-row-stacked label {
+          font-size: 12px;
+          margin-bottom: 0px;
+          line-height: 1.2;
+        }
+        .profile-form .field-row-stacked input,
+        .profile-form .field-row-stacked textarea {
+          margin-top: 0px;
+          width: 100%;
+        }
+        .phone-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          align-items: end;
+        }
+        .phone-grid .field-row-stacked {
+          margin-bottom: 0;
+        }
+        .xp-scope .loc-field {
+          display: block;
+          width: 100%;
+          height: 21px;
+          min-width: unset;
+          padding: 3px 24px 3px 6px;
+          margin: 0;
+          font-size: 11px;
+          line-height: 15px;
+          text-align: left;
+          color: #000;
+          background: #fff;
+          border: none;
+          border-radius: 0;
+          box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px grey;
+          position: relative;
+          cursor: default;
+        }
+        .xp-scope .loc-field::after {
+          content: '\\25be';
+          position: absolute;
+          right: 4px;
+          top: 2px;
+          font-size: 10px;
+          color: #000;
+        }
+        .xp-scope .loc-field.loc-disabled {
+          background: #ece9d8;
+          color: #808080;
+        }
+        .xp-scope .loc-field.loc-disabled::after {
+          content: none;
+        }
+        .xp-scope .loc-menu {
+          border: 1px solid #0a0a0a;
+          box-shadow: 1px 1px 0 #000;
+          padding: 1px;
+        }
+        .xp-scope .loc-menu .loc-item {
+          display: block;
+          width: 100%;
+          min-width: unset;
+          padding: 2px 6px;
+          margin: 0;
+          font-size: 11px;
+          text-align: left;
+          color: #000;
+          background: transparent;
+          border: none;
+          border-radius: 0;
+          box-shadow: none;
+          cursor: default;
+        }
+        .xp-scope .loc-menu .loc-item:hover,
+        .xp-scope .loc-menu .loc-item-selected {
+          background: #316ac5;
+          color: #fff;
+        }
+        /* Let clicks pass through the Change Password window's dead space so
+           the Personal Info form (esp. the delegation dropdown) stays usable */
+        .pw-window {
+          pointer-events: none;
+        }
+        .pw-window .title-bar-controls,
+        .pw-window .window-body input,
+        .pw-window .window-body textarea,
+        .pw-window .window-body select,
+        .pw-window .window-body button,
+        .pw-window .window-body label {
+          pointer-events: auto;
+        }
+      `}</style>
 
-      <form onSubmit={handleSave} className="rounded-lg border border-zinc-800 bg-zinc-900 p-6 mb-6">
-        <h2 className="text-lg font-semibold mb-4">Personal Information</h2>
+      {/* ── Personal Information Window — nudged left ── */}
+      <div
+        style={{
+          transform: 'scale(1.5)',
+          transformOrigin: 'top left',
+          marginLeft: '4%',
+          marginTop: '8px',
+          display: 'inline-block',
+        }}
+      >
+        <div className="window" style={{ width: '38rem' }}>
+          <div className="title-bar">
+            <div className="title-bar-text flex items-center gap-1">
+              <img src={userIcon} alt="" className="h-4 w-4" />
+              Personal Information
+            </div>
+            <div className="title-bar-controls">
+              <button aria-label="Minimize" />
+              <button aria-label="Maximize" />
+              <button aria-label="Close" />
+            </div>
+          </div>
 
-        {msg && (
-          <div className={`mb-4 rounded border px-3 py-2 text-sm ${msg.type === 'success' ? 'border-green-500/30 bg-green-500/10 text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-400'}`}>
-            {msg.text}
-          </div>
-        )}
+          <div className="window-body">
+            <form onSubmit={handleSave} className="profile-form space-y-2">
+              <div className="field-row-stacked">
+                <label htmlFor="full_name">Full Name</label>
+                <input id="full_name" name="full_name" type="text" value={form.full_name} onChange={handleChange} />
+              </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm text-zinc-400">Username</label>
-            <input type="text" name="username" value={form.username} onChange={handleChange}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+              <div className="field-row-stacked">
+                <label htmlFor="username">Username</label>
+                <input id="username" name="username" type="text" value={form.username} onChange={handleChange} required />
+              </div>
+
+              <div className="field-row-stacked">
+                <label htmlFor="email">Email</label>
+                <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required />
+              </div>
+
+              <div className="phone-grid">
+                <div className="field-row-stacked">
+                  <label htmlFor="phone">Phone</label>
+                  <input id="phone" name="phone" type="text" value={form.phone} onChange={handleChange} />
+                </div>
+                <div className="field-row-stacked">
+                  <label htmlFor="secondary_phone">Secondary Phone</label>
+                  <input id="secondary_phone" name="secondary_phone" type="text" value={form.secondary_phone} onChange={handleChange} />
+                </div>
+              </div>
+
+              <div className="field-row-stacked">
+                <label htmlFor="address">Address</label>
+                <textarea id="address" name="address" rows={2} value={form.address} onChange={handleChange}
+                  style={{ resize: 'vertical', width: '100%' }} />
+              </div>
+
+              <LocationSelector
+                gouvernorat={form.gouvernorat}
+                delegation={form.delegation}
+                address={form.address}
+                onChange={handleLocationChange}
+                onAutoDetect={() => setToast({ title: 'Location Detected', message: 'Location auto-detected from your address.' })}
+              />
+
+              <div className="flex justify-center pt-2">
+                <button type="submit" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
           </div>
-          <div>
-            <label className="mb-1 block text-sm text-zinc-400">Email</label>
-            <input type="email" name="email" value={form.email} onChange={handleChange}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-zinc-400">Phone</label>
-            <input type="text" name="phone" value={form.phone} onChange={handleChange}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-zinc-400">Secondary Phone</label>
-            <input type="text" name="secondary_phone" value={form.secondary_phone} onChange={handleChange}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-zinc-400">Address</label>
-            <textarea name="address" value={form.address} onChange={handleChange} rows="2"
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-none" />
-          </div>
-          <LocationSelector gouvernorat={form.gouvernorat} delegation={form.delegation} onChange={handleLocationChange} />
         </div>
+      </div>
 
-        <button type="submit" disabled={saving}
-          className="mt-6 rounded bg-pink-600 px-6 py-2 text-sm font-medium hover:bg-pink-500 disabled:opacity-50">
-          {saving ? 'Saving...' : 'Save Changes'}
-        </button>
-      </form>
-
+      {/* ── Change Password Window — smaller, dragged up to overlap the info window ── */}
       {user.auth_provider === 'LOCAL' && (
-        <form onSubmit={handlePasswordChange} className="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-          <h2 className="text-lg font-semibold mb-4">Change Password</h2>
-
-          {pwMsg && (
-            <div className={`mb-4 rounded border px-3 py-2 text-sm ${pwMsg.type === 'success' ? 'border-green-500/30 bg-green-500/10 text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-400'}`}>
-              {pwMsg.text}
+        <div
+          style={{
+            transform: 'scale(1.3)',
+            transformOrigin: 'top right',
+            marginRight: '4%',
+            marginTop: '64px',
+            marginBottom: '8px',
+            display: 'flex',
+            justifyContent: 'flex-end',
+            position: 'relative',
+            zIndex: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          <div className="window pw-window" style={{ width: '26rem' }}>
+            <div className="title-bar">
+              <div className="title-bar-text flex items-center gap-1">
+                <img src={userIcon} alt="" className="h-4 w-4" />
+                Change Password
+              </div>
+              <div className="title-bar-controls">
+                <button aria-label="Minimize" />
+                <button aria-label="Maximize" />
+                <button aria-label="Close" />
+              </div>
             </div>
-          )}
 
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm text-zinc-400">Current Password</label>
-              <input type="password" name="old_password" value={passwordForm.old_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-zinc-400">New Password</label>
-              <input type="password" name="new_password" value={passwordForm.new_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+            <div className="window-body">
+              <form onSubmit={handlePasswordChange} className="profile-form space-y-2">
+                <div className="field-row-stacked">
+                  <label htmlFor="old_password">Current Password</label>
+                  <input id="old_password" name="old_password" type="password"
+                    value={passwordForm.old_password}
+                    onChange={(e) => setPasswordForm((p) => ({ ...p, old_password: e.target.value }))} />
+                </div>
+
+                <div className="field-row-stacked">
+                  <label htmlFor="new_password">New Password</label>
+                  <input id="new_password" name="new_password" type="password"
+                    value={passwordForm.new_password}
+                    onChange={(e) => setPasswordForm((p) => ({ ...p, new_password: e.target.value }))} />
+                </div>
+
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="submit"
+                    disabled={saving || !passwordForm.old_password || !passwordForm.new_password}
+                  >
+                    Change Password
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
+        </div>
+      )}
 
-          <button type="submit" disabled={saving || !passwordForm.old_password || !passwordForm.new_password}
-            className="mt-6 rounded bg-zinc-700 px-6 py-2 text-sm font-medium hover:bg-zinc-600 disabled:opacity-50">
-            Change Password
-          </button>
-        </form>
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
       )}
     </div>
   );

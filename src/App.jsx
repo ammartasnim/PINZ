@@ -4,11 +4,14 @@ import { CartProvider } from './context/CartContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
+import SidebarIcons from './components/SidebarIcons';
 import AdminLayout from './components/admin/AdminLayout';
+import Landing from './pages/Landing';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import PinDetails from './pages/PinDetails';
 import Contact from './pages/Contact';
+import About from './pages/About';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Favorites from './pages/Favorites';
@@ -33,7 +36,8 @@ import AdminContacts from './pages/admin/AdminContacts';
 
 const MainLayout = () => (
   <div className="min-h-screen font-sans antialiased pb-16">
-    <main className="container mx-auto max-w-7xl p-4">
+    <SidebarIcons />
+    <main className="relative z-10 container mx-auto max-w-7xl p-4">
       <Outlet />
     </main>
     <Navbar />
@@ -47,11 +51,13 @@ function App() {
         <CartProvider>
           <Router>
             <Routes>
+              <Route path="/" element={<Landing />} />
               <Route element={<MainLayout />}>
-                <Route path="/" element={<Home />} />
+                <Route path="/home" element={<Home />} />
                 <Route path="/catalog" element={<Catalog />} />
                 <Route path="/pins/:id" element={<PinDetails />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/about" element={<About />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/order-confirmation" element={<OrderConfirmation />} />

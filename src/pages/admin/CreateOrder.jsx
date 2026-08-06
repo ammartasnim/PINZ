@@ -2,12 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminCreateOrder, getAllPinsAdmin } from '../../api/adminApi';
 import LocationSelector from '../../components/LocationSelector';
+import XPToast from '../../components/XPToast';
 
 const CreateOrder = () => {
   const navigate = useNavigate();
   const [pins, setPins] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
 
   const [form, setForm] = useState({
     customerName: '',
@@ -77,10 +78,10 @@ const CreateOrder = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setToast(null);
 
     if (!form.customerName || !form.customerNumber || !form.deliveryAddress || !form.gouvernorat || !form.delegation) {
-      setError('Please fill in all required customer fields.');
+      setToast({ title: 'Error', message: 'Please fill in all required customer fields.', variant: 'error' });
       return;
     }
 
@@ -89,7 +90,7 @@ const CreateOrder = () => {
     );
 
     if (validItems.length === 0) {
-      setError('Add at least one item to the order.');
+      setToast({ title: 'Error', message: 'Add at least one item to the order.', variant: 'error' });
       return;
     }
 
@@ -121,7 +122,7 @@ const CreateOrder = () => {
       await adminCreateOrder(formData);
       navigate('/admin/orders');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create order.');
+      setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to create order.', variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -130,8 +131,6 @@ const CreateOrder = () => {
   return (
     <div className="text-white max-w-3xl">
       <h1 className="text-2xl font-bold mb-6">Create Custom Order</h1>
-
-      {error && <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</div>}
 
       <form onSubmit={handleSubmit}>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4">
@@ -161,6 +160,7 @@ const CreateOrder = () => {
             <LocationSelector
               gouvernorat={form.gouvernorat}
               delegation={form.delegation}
+              address={form.deliveryAddress}
               onChange={(field, value) => handleChange({ target: { name: field, value } })}
             />
             <div className="col-span-2">
@@ -277,6 +277,15 @@ const CreateOrder = () => {
           {submitting ? 'Creating Order...' : 'Create Custom Order'}
         </button>
       </form>
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

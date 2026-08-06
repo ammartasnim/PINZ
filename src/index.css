@@ -1,4 +1,13 @@
 @import "tailwindcss";
+/* In your CSS file */
+@import "tailwindcss";
+
+@layer components {
+  /* Only apply XP styles inside elements marked with .xp-scope */
+  .xp-scope {
+    @import "xp.css/dist/XP.css";
+  }
+}
 @theme {
   --font-sans: "PerfectDOS", "Courier New", Courier, monospace;
   --font-bsod: "PerfectDOS", "Courier New", Courier, monospace;
@@ -128,4 +137,33 @@ code {
 
 .font-bsod {
   font-family: "PerfectDOS", "Courier New", Courier, monospace !important;
+}
+
+.winxp-input {
+  font-family: "Tahoma", "Segoe UI", sans-serif;
+  font-size: 14px;
+  height: 38px;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  color: #000000;
+  border: 3px solid #7f9db9;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0px #e2e3ea;
+  outline: none;
+}
+
+.winxp-input:focus {
+  border-color: #316ac5;
+}
+
+.winxp-input:disabled {
+  background-color: #f4f4f4;
+  color: #808080;
+  border-color: #aca899;
+  box-shadow: none;
+}
+
+.winxp-textarea {
+  height: auto;
 }
