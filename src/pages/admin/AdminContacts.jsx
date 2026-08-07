@@ -2,12 +2,6 @@ import { useState, useEffect } from 'react';
 import { getAllContacts, toggleRead, archiveEntry, replyToContact, deleteContact } from '../../api/contactApi';
 import Pagination from '../../components/Pagination';
 
-const statusColors = {
-  UNREAD: 'text-red-400 bg-red-500/10',
-  READ: 'text-blue-400 bg-blue-500/10',
-  ARCHIVED: 'text-zinc-500 bg-zinc-700/30',
-};
-
 const LIMIT = 20;
 
 const AdminContacts = () => {
@@ -60,94 +54,91 @@ const AdminContacts = () => {
     } catch {}
   };
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading contacts...</div>;
+  const statusClass = (s) => {
+    switch (s) {
+      case 'UNREAD': return 'st-unread';
+      case 'READ': return 'st-read';
+      case 'ARCHIVED': return 'st-archived';
+      default: return '';
+    }
+  };
+
+  if (loading) return <div className="xp-loading">Loading contacts...</div>;
 
   return (
-    <div className="text-white">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Support Desk</h1>
-        <div className="flex gap-2">
-          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            className="rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500">
-            <option value="">All</option>
-            <option value="UNREAD">Unread</option>
-            <option value="READ">Read</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-          <span className="text-sm text-zinc-500 self-center">{total} entries</span>
-        </div>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      {/* Filter toolbar */}
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
+        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="xp-select">
+          <option value="">All</option>
+          <option value="UNREAD">Unread</option>
+          <option value="READ">Read</option>
+          <option value="ARCHIVED">Archived</option>
+        </select>
+        <span style={{ fontSize: '11px', color: '#444' }}>{total} entries</span>
       </div>
 
-      {contacts.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">No contact entries found.</div>
-      ) : (
-        <>
-          <div className="space-y-3">
+      {/* List viewport */}
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        {contacts.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '32px 0', fontSize: '11px', color: '#444' }}>
+            No contact entries found.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
             {contacts.map((entry) => (
-              <div key={entry.id} className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-0.5 rounded ${statusColors[entry.status] || 'bg-zinc-700 text-zinc-300'}`}>
-                        {entry.status}
-                      </span>
-                      <span className="font-medium">{entry.name}</span>
-                      <span className="text-xs text-zinc-500">{entry.email}</span>
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-1">{new Date(entry.created_at).toLocaleString()}</p>
+              <div key={entry.id} className="xp-card">
+                <div className="flex items-start justify-between mb-1" style={{ gap: '8px' }}>
+                  <div className="flex items-center gap-2" style={{ fontSize: '11px', flexWrap: 'wrap' }}>
+                    <span className={`font-medium ${statusClass(entry.status)}`}>{entry.status}</span>
+                    <span className="font-medium">{entry.name}</span>
+                    <span style={{ color: '#555' }}>{entry.email}</span>
                   </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => handleToggleRead(entry.id)}
-                      className="rounded bg-zinc-700 px-2 py-1 text-xs hover:bg-zinc-600">
+                  <div className="flex gap-1" style={{ flexWrap: 'wrap' }}>
+                    <button onClick={() => handleToggleRead(entry.id)} className="xp-btn-sm">
                       {entry.status === 'UNREAD' ? 'Mark Read' : 'Mark Unread'}
                     </button>
                     {entry.status !== 'ARCHIVED' && (
-                      <button onClick={() => handleArchive(entry.id)}
-                        className="rounded bg-zinc-700 px-2 py-1 text-xs hover:bg-zinc-600">
-                        Archive
-                      </button>
+                      <button onClick={() => handleArchive(entry.id)} className="xp-btn-sm">Archive</button>
                     )}
-                    <button onClick={() => setReplyModal(entry.id)}
-                      className="rounded bg-blue-700 px-2 py-1 text-xs hover:bg-blue-600">
-                      Reply
-                    </button>
-                    <button onClick={() => handleDelete(entry.id)}
-                      className="rounded bg-red-700 px-2 py-1 text-xs hover:bg-red-600">
-                      Delete
-                    </button>
+                    <button onClick={() => setReplyModal(entry.id)} className="xp-btn-sm">Reply</button>
+                    <button onClick={() => handleDelete(entry.id)} className="xp-btn-sm">Delete</button>
                   </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-300">{entry.subject}</p>
-                  <p className="text-sm text-zinc-400 mt-1 whitespace-pre-wrap">{entry.message}</p>
-                </div>
+                <p className="m-0 font-medium" style={{ fontSize: '11px' }}>{entry.subject}</p>
+                <p className="m-0" style={{ fontSize: '11px', color: '#444', whiteSpace: 'pre-wrap', marginTop: '2px' }}>
+                  {entry.message}
+                </p>
               </div>
             ))}
           </div>
-          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-        </>
-      )}
+        )}
+      </div>
 
-      {/* Reply Modal */}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
+      {/* Reply dialog */}
       {replyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-lg rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-            <h3 className="font-semibold mb-4">Reply to Contact</h3>
-            <form onSubmit={handleReply}>
-              <textarea value={replyMsg} onChange={(e) => setReplyMsg(e.target.value)} rows={4} required
-                placeholder="Type your reply..."
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-y" />
-              <div className="flex gap-2 mt-4">
-                <button type="submit" disabled={!replyMsg.trim()}
-                  className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500 disabled:opacity-50">
-                  Send Reply
-                </button>
-                <button type="button" onClick={() => { setReplyModal(null); setReplyMsg(''); }}
-                  className="rounded bg-zinc-700 px-4 py-2 text-sm hover:bg-zinc-600">
-                  Cancel
-                </button>
+        <div className="xp-dialog-overlay">
+          <div className="window xp-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Reply to Contact</div>
+              <div className="title-bar-controls">
+                <button aria-label="Minimize" onClick={() => { setReplyModal(null); setReplyMsg(''); }} />
+                <button aria-label="Maximize" />
+                <button aria-label="Close" onClick={() => { setReplyModal(null); setReplyMsg(''); }} />
               </div>
-            </form>
+            </div>
+            <div className="window-body">
+              <form onSubmit={handleReply}>
+                <textarea value={replyMsg} onChange={(e) => setReplyMsg(e.target.value)} rows={4} required
+                  placeholder="Type your reply..." style={{ width: '100%' }} />
+                <div style={{ display: 'flex', gap: '6px', marginTop: '8px', justifyContent: 'flex-end' }}>
+                  <button type="submit" disabled={!replyMsg.trim()} className="xp-btn">Send Reply</button>
+                  <button type="button" onClick={() => { setReplyModal(null); setReplyMsg(''); }} className="xp-btn">Cancel</button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

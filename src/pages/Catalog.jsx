@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import PinCard from '../components/PinCard';
 import * as pinApi from '../api/pinApi';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import XPToast from '../components/XPToast';
+import pinIcon from '../assets/pin icon.png';
 
 const LIMIT = 20;
 
@@ -16,17 +18,23 @@ const Catalog = () => {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
-  const [selectedTagIds, setSelectedTagIds] = useState([]);
   const [selectedPackId, setSelectedPackId] = useState('');
   const [packSearch, setPackSearch] = useState('');
   const [packOpen, setPackOpen] = useState(false);
   const packRef = useRef(null);
   const [allTags, setAllTags] = useState([]);
   const [allPacks, setAllPacks] = useState([]);
+  const [tagSearch, setTagSearch] = useState('');
   const [likedIds, setLikedIds] = useState(new Set());
   const [favoritedIds, setFavoritedIds] = useState(new Set());
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedTagIds = useMemo(() => {
+    const raw = searchParams.get('tag_ids');
+    return raw ? raw.split(',').map(Number).filter((n) => !isNaN(n)) : [];
+  }, [searchParams]);
 
   useEffect(() => {
     pinApi.getAllTags().then((res) => setAllTags(res.data || [])).catch(() => {});
@@ -122,9 +130,13 @@ const Catalog = () => {
 
   const toggleTag = (tagId) => {
     setPage(1);
-    setSelectedTagIds((prev) =>
-      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]
-    );
+    const next = selectedTagIds.includes(tagId)
+      ? selectedTagIds.filter((id) => id !== tagId)
+      : [...selectedTagIds, tagId];
+    const params = new URLSearchParams(searchParams);
+    if (next.length > 0) params.set('tag_ids', next.join(','));
+    else params.delete('tag_ids');
+    setSearchParams(params, { replace: false });
   };
 
   const handleSearchChange = (e) => {
@@ -144,11 +156,22 @@ const Catalog = () => {
     setPackOpen(false);
   };
 
+  const clearFilters = () => {
+    setSearch('');
+    setTagSearch('');
+    selectPack(null);
+    const params = new URLSearchParams(searchParams);
+    params.delete('tag_ids');
+    setSearchParams(params, { replace: false });
+    setPage(1);
+  };
+
   return (
     <div
       className="xp-scope"
       style={{
         height: 'calc(100dvh - 6rem)',
+        marginTop: '1rem',
         overflow: 'hidden',
         display: 'flex',
         alignItems: 'center',
@@ -194,6 +217,16 @@ const Catalog = () => {
           border-color: #316ac5;
         }
 
+        /* Force thumbnail images into a full-width 1:1 square */
+        .xp-pin-card-wrapper img.xp-pin-thumb {
+          width: 100% !important;
+          height: auto !important;
+          aspect-ratio: 1 / 1 !important;
+          object-fit: cover !important;
+          max-height: none !important;
+          display: block;
+        }
+
         /* Input Controls Restyling */
         .xp-input {
           background-color: #ffffff;
@@ -206,37 +239,113 @@ const Catalog = () => {
           padding: 2px 4px;
           outline: none;
         }
+
+        /* XP Tag Chips (matches admin .xp-chip) */
+        .xp-chip {
+          display: inline-flex;
+          align-items: center;
+          font-family: Tahoma, 'Segoe UI', sans-serif !important;
+          font-size: 10px !important;
+          font-weight: normal !important;
+          color: #000000 !important;
+          background: linear-gradient(180deg, #ffffff, #ecebe5 86%, #d8d0c4);
+          border: 1px solid #003c74;
+          border-radius: 0;
+          padding: 1px 8px !important;
+          min-width: unset !important;
+          min-height: unset !important;
+          cursor: pointer;
+          box-shadow: none;
+        }
+        .xp-chip:hover {
+          box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+        }
+        .xp-chip-selected {
+          background: #316ac5 !important;
+          color: #ffffff !important;
+          border-color: #0b5394;
+          box-shadow: none;
+        }
+
+        /* XP Small Button (matches admin .xp-btn-sm) */
+        .xp-btn-sm {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-family: Tahoma, 'Segoe UI', sans-serif !important;
+          font-size: 10px !important;
+          font-weight: normal !important;
+          color: #000000 !important;
+          background: linear-gradient(180deg, #ffffff, #ecebe5 86%, #d8d0c4);
+          border: 1px solid #003c74;
+          border-radius: 0;
+          padding: 1px 6px !important;
+          min-width: unset !important;
+          min-height: unset !important;
+          cursor: pointer;
+          text-decoration: none;
+          box-shadow: none;
+        }
+        .xp-btn-sm:hover:not(:disabled) {
+          box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+        }
       `}</style>
 
       <div
         style={{
-          transform: 'scale(1.25)',
+          transform: 'scale(1.5)',
           transformOrigin: 'center center',
         }}
       >
-        <div className="window" style={{ width: '56rem' }}>
+        <div className="window" style={{ width: '52rem', height: 'calc((100dvh - 6rem) / 1.5)', display: 'flex', flexDirection: 'column' }}>
           <div className="title-bar">
             <div className="title-bar-text flex items-center gap-1">
-              <span>📌</span> Catalog Explorer
+              <img src={pinIcon} alt="" className="h-4 w-4" /> Catalog Explorer
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" />
+              <button aria-label="Minimize" onClick={() => navigate(-1)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" />
+              <button aria-label="Close" onClick={() => navigate(-1)} />
             </div>
           </div>
 
-          <div className="window-body">
+          <div className="window-body" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             {/* Search + Filters Section */}
-            <div className="mb-3 space-y-2">
+            <div className="mb-1 space-y-1">
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={handleSearchChange}
-                  placeholder="Search pins..."
-                  className="xp-input w-full"
-                />
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={handleSearchChange}
+                    placeholder="Search pins..."
+                    className="xp-input w-full"
+                    style={{ paddingRight: '22px' }}
+                  />
+                  {/* Clear Filters (overlayed on the search input) */}
+                  {(search.trim() || tagSearch.trim() || selectedPackId || selectedTagIds.length > 0) && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="xp-btn-sm"
+                      style={{
+                        position: 'absolute',
+                        right: '3px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '4rem',
+                        height: '16px',
+                        padding: 0,
+                        fontSize: '10px',
+                        lineHeight: 0.9,
+                        justifyContent: 'center',
+                      }}
+                      title="Clear search, pack and tag filters"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
 
                 {/* Pack Filter Dropdown */}
                 <div ref={packRef} className="relative w-64">
@@ -284,27 +393,33 @@ const Catalog = () => {
 
               {/* Tags Filter */}
               {allTags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1 text-xs">
-                  <span className="font-bold mr-1" style={{ fontSize: '11px', color: '#444' }}>Tags:</span>
-                  {allTags.map((tag) => {
-                    const isSelected = selectedTagIds.includes(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        onClick={() => toggleTag(tag.id)}
-                        style={{
-                          fontSize: '10px',
-                          padding: '1px 3px',
-                          fontFamily: "Tahoma, sans-serif",
-                          fontWeight: isSelected ? 'bold' : 'normal',
-                          backgroundColor: isSelected ? '#376dc5' : undefined,
-                          color: isSelected ? '#465fff' : '#000000',
-                        }}
-                      >
-                        {tag.name}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center gap-1">
+                  {/* <span className="font-bold mr-1" style={{ fontSize: '11px', color: '#444' }}>Tags:</span> */}
+                  <input
+                    type="text"
+                    value={tagSearch}
+                    onChange={(e) => setTagSearch(e.target.value)}
+                    placeholder="Search tags..."
+                    className="xp-input"
+                    style={{ width: '5rem', height: '1.6rem', padding: '1px 5px', fontSize: '10px' }}
+                  />
+                  {allTags
+                    .filter((t) => !tagSearch || t.name.toLowerCase().includes(tagSearch.toLowerCase()))
+                    .map((tag) => {
+                      const isSelected = selectedTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          onClick={() => toggleTag(tag.id)}
+                          className={`xp-chip ${isSelected ? 'xp-chip-selected' : ''}`}
+                        >
+                          {tag.name}
+                        </button>
+                      );
+                    })}
+                  {tagSearch.trim() && allTags.filter((t) => !tagSearch || t.name.toLowerCase().includes(tagSearch.toLowerCase())).length === 0 && (
+                    <span style={{ fontSize: '10px', color: '#555' }}>No tags match &ldquo;{tagSearch}&rdquo;</span>
+                  )}
                 </div>
               )}
             </div>
@@ -314,7 +429,7 @@ const Catalog = () => {
               style={{ 
                 fontSize: '11px', 
                 color: '#444', 
-                marginBottom: '3px', 
+                marginBottom: '2px', 
                 display: 'flex', 
                 justifyContent: 'space-between',
                 padding: '0 2px' 
@@ -327,7 +442,7 @@ const Catalog = () => {
             {/* Main Content Viewport */}
             <div 
               className="xp-viewport" 
-              style={{ maxHeight: '48vh', minHeight: '220px', overflowY: 'auto', padding: '6px' }}
+              style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}
             >
               {loading ? (
                 <p style={{ fontSize: '12px', padding: '8px', color: '#555' }}>Loading catalog items...</p>
@@ -339,7 +454,7 @@ const Catalog = () => {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
+                    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
                     gap: '6px',
                   }}
                 >

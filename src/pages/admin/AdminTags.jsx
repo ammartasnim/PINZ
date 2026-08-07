@@ -32,40 +32,39 @@ const AdminTags = () => {
     deleteTag(id).then(() => fetchTags()).catch(() => {});
   };
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading tags...</div>;
+  if (loading) return <div className="xp-loading">Loading tags...</div>;
 
   return (
-    <div className="text-white max-w-xl">
-      <h1 className="text-2xl font-bold mb-4">Tags</h1>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        <form onSubmit={handleCreate} style={{ display: 'flex', gap: '6px', marginBottom: '8px', maxWidth: '28rem' }}>
+          <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New tag name..." style={{ flex: 1 }} />
+          <button type="submit" disabled={!newName.trim()} className="xp-btn">Add Tag</button>
+        </form>
 
-      <form onSubmit={handleCreate} className="flex gap-2 mb-6">
-        <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New tag name..."
-          className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-        <button type="submit" disabled={!newName.trim()}
-          className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500 disabled:opacity-50">
-          Add Tag
-        </button>
-      </form>
+        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tags..." style={{ maxWidth: '28rem', marginBottom: '8px' }} />
 
-      <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tags..."
-        className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 mb-4" />
-
-      {(() => {
-        const filtered = search ? tags.filter((t) => t.name.toLowerCase().includes(search.toLowerCase())) : tags;
-        if (filtered.length === 0) return <div className="text-center py-16 text-zinc-500">{search ? 'No matching tags.' : 'No tags created yet.'}</div>;
-        return (
-          <div className="space-y-2">
-            {filtered.map((tag) => (
-            <div key={tag.id} className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3">
-              <span className="font-medium">{tag.name}</span>
-              <button onClick={() => handleDelete(tag.id, tag.name)} className="rounded bg-red-700 px-3 py-1 text-xs hover:bg-red-600">
-                Delete
-              </button>
+        {(() => {
+          const filtered = search ? tags.filter((t) => t.name.toLowerCase().includes(search.toLowerCase())) : tags;
+          if (filtered.length === 0) {
+            return (
+              <div style={{ textAlign: 'center', padding: '24px 0', fontSize: '11px', color: '#444' }}>
+                {search ? 'No matching tags.' : 'No tags created yet.'}
+              </div>
+            );
+          }
+          return (
+            <div className="flex flex-col gap-1">
+              {filtered.map((tag) => (
+                <div key={tag.id} className="xp-list-item flex items-center justify-between" style={{ maxWidth: '28rem' }}>
+                  <span className="font-medium" style={{ fontSize: '11px' }}>{tag.name}</span>
+                  <button onClick={() => handleDelete(tag.id, tag.name)} className="xp-btn-sm">Delete</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      );
-      })()}
+          );
+        })()}
+      </div>
     </div>
   );
 };

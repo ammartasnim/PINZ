@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getAllPacks, createPack, updatePack, deletePack, getPinsByPack, assignPinsToPack, updatePin } from '../../api/pinApi';
 import { getAllPinsAdmin } from '../../api/adminApi';
+import pinIcon from '../../assets/pin icon.png';
 
 const AdminPacks = () => {
   const [packs, setPacks] = useState([]);
@@ -109,159 +110,167 @@ const AdminPacks = () => {
     } catch {}
   };
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading packs...</div>;
+  const removeBtnStyle = {
+    fontSize: '13px',
+    lineHeight: '1',
+    color: '#cc0000',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: '0 2px',
+    minWidth: 'unset',
+    minHeight: 'unset',
+    boxShadow: 'none',
+  };
+
+  if (loading) return <div className="xp-loading">Loading packs...</div>;
 
   return (
-    <div className="text-white">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Pin Packs</h1>
-        <button onClick={() => { resetForm(); setShowForm(true); }}
-          className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500">
-          + New Pack
-        </button>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        {/* Toolbar */}
+        <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
+          <span style={{ fontSize: '11px', color: '#444' }}>{packs.length} pack(s)</span>
+          <div style={{ marginLeft: 'auto' }}>
+            <button onClick={() => { resetForm(); setShowForm(true); }} className="xp-btn-sm">+ New Pack</button>
+          </div>
+        </div>
+
+        {/* New/Edit pack form */}
+        {showForm && (
+          <form onSubmit={handleSubmit} className="xp-section">
+            <div className="xp-section-title">{editing ? 'Edit Pack' : 'New Pack'}</div>
+            <div className="field-row-stacked" style={{ marginBottom: '6px' }}>
+              <label>Name *</label>
+              <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            </div>
+            <div className="field-row-stacked" style={{ marginBottom: '6px' }}>
+              <label>Description</label>
+              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
+            </div>
+            <div className="field-row-stacked" style={{ marginBottom: '8px' }}>
+              <label>Cover Image URL</label>
+              <input type="text" value={form.cover_img} onChange={(e) => setForm({ ...form, cover_img: e.target.value })} />
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <button type="submit" className="xp-btn">{editing ? 'Update' : 'Create'}</button>
+              <button type="button" onClick={resetForm} className="xp-btn">Cancel</button>
+            </div>
+          </form>
+        )}
+
+        {/* Cards grid */}
+        {packs.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '32px 0', fontSize: '11px', color: '#444' }}>
+            No packs created yet.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+            {packs.map((pack) => (
+              <div key={pack.id} className="xp-card">
+                {pack.cover_img && (
+                  <img src={pack.cover_img} alt={pack.name} style={{ width: '100%', height: '96px', objectFit: 'cover', display: 'block', marginBottom: '6px', border: '1px solid #aca899' }} />
+                )}
+                <div className="font-medium" style={{ fontSize: '11px' }}>{pack.name}</div>
+                {pack.description && (
+                  <p style={{ fontSize: '10px', color: '#555', margin: '2px 0 0' }}>{pack.description}</p>
+                )}
+                <p style={{ fontSize: '10px', color: '#555', margin: '4px 0 0' }}>{pack.pins_count || 0} pins</p>
+                <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
+                  <button onClick={() => handleViewPack(pack)} className="xp-btn-sm">View</button>
+                  <button onClick={() => handleEdit(pack)} className="xp-btn-sm">Edit</button>
+                  <button onClick={() => handleDelete(pack.id, pack.name)} className="xp-btn-sm">Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4 space-y-3">
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Name *</label>
-            <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Description</label>
-            <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-y" />
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Cover Image URL</label>
-            <input type="text" value={form.cover_img} onChange={(e) => setForm({ ...form, cover_img: e.target.value })}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div className="flex gap-2">
-            <button type="submit" className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500">
-              {editing ? 'Update' : 'Create'}
-            </button>
-            <button type="button" onClick={resetForm} className="rounded bg-zinc-700 px-4 py-2 text-sm hover:bg-zinc-600">
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
-      {packs.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">No packs created yet.</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {packs.map((pack) => (
-            <div key={pack.id} className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-              {pack.cover_img && (
-                <img src={pack.cover_img} alt={pack.name} className="w-full h-32 object-cover rounded mb-3" />
-              )}
-              <h3 className="font-semibold">{pack.name}</h3>
-              {pack.description && <p className="text-sm text-zinc-400 mt-1">{pack.description}</p>}
-              <p className="text-xs text-zinc-500 mt-2">{pack.pins_count || 0} pins</p>
-              <div className="flex gap-2 mt-3">
-                <button onClick={() => handleViewPack(pack)} className="rounded bg-zinc-700 px-3 py-1 text-xs hover:bg-zinc-600">
-                  View
-                </button>
-                <button onClick={() => handleEdit(pack)} className="rounded bg-zinc-700 px-3 py-1 text-xs hover:bg-zinc-600">
-                  Edit
-                </button>
-                <button onClick={() => handleDelete(pack.id, pack.name)} className="rounded bg-red-700 px-3 py-1 text-xs hover:bg-red-600">
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
+      {/* View Pack dialog */}
       {viewPack && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={() => setViewPack(null)}>
-          <div className="bg-zinc-900 rounded-lg border border-zinc-800 w-full max-w-lg max-h-[80vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">{viewPack.name} — Pins</h2>
-              <div className="flex items-center gap-2">
-                <button onClick={handleOpenAddPins} className="rounded bg-pink-600 px-3 py-1 text-xs font-medium hover:bg-pink-500">
-                  + Add Pins
-                </button>
-                <button onClick={() => setViewPack(null)} className="text-zinc-400 hover:text-white text-lg">&times;</button>
+        <div className="xp-dialog-overlay" onClick={() => setViewPack(null)}>
+          <div className="window xp-dialog" style={{ width: '28rem' }} onClick={(e) => e.stopPropagation()}>
+            <div className="title-bar">
+              <div className="title-bar-text">{viewPack.name} — Pins</div>
+              <div className="title-bar-controls">
+                <button aria-label="Minimize" onClick={() => setViewPack(null)} />
+                <button aria-label="Maximize" />
+                <button aria-label="Close" onClick={() => setViewPack(null)} />
               </div>
             </div>
-            {pinsLoading ? (
-              <p className="text-zinc-500 text-sm">Loading pins...</p>
-            ) : packPins.length === 0 ? (
-              <p className="text-zinc-500 text-sm">No pins in this pack.</p>
-            ) : (
-              <div className="space-y-2 mb-4">
-                {packPins.map((pin) => (
-                  <div key={pin.id} className="flex items-center gap-3 rounded bg-zinc-800 p-2">
-                    <div className="w-10 h-10 rounded bg-zinc-700 overflow-hidden shrink-0">
-                      {pin.thumbnail ? (
-                        <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-sm">📌</div>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{pin.label}</p>
-                      <p className="text-xs text-zinc-400">{Number(pin.price).toFixed(2)} TND</p>
-                    </div>
-                    <button onClick={() => handleRemoveFromPack(pin.id)} title="Remove from pack"
-                      className="text-zinc-500 hover:text-red-400 text-sm leading-none">&times;</button>
-                  </div>
-                ))}
+            <div className="window-body">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <span style={{ fontSize: '11px', color: '#555' }}>{packPins.length} pin(s)</span>
+                <button onClick={handleOpenAddPins} className="xp-btn-sm">+ Add Pins</button>
               </div>
-            )}
 
-            {showAddPins && (
-              <div className="border-t border-zinc-800 pt-4 mt-2">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold">Add Pins to Pack</h3>
-                  <span className="text-xs text-zinc-500">{selectedPinIds.length} selected</span>
+              {pinsLoading ? (
+                <p className="xp-loading" style={{ textAlign: 'center' }}>Loading pins...</p>
+              ) : packPins.length === 0 ? (
+                <p style={{ fontSize: '11px', color: '#555', textAlign: 'center', padding: '12px 0' }}>No pins in this pack.</p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {packPins.map((pin) => (
+                    <div key={pin.id} className="xp-list-item flex items-center gap-2">
+                      <div style={{ width: '32px', height: '32px', background: '#fff', border: '1px solid #7f9db9', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontSize: '14px' }}>
+                        {pin.thumbnail ? (
+                          <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+                        ) : (
+                          <img src={pinIcon} alt={pin.label} className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontSize: '11px', fontWeight: '500', margin: 0 }} className="truncate">{pin.label}</p>
+                        <p style={{ fontSize: '10px', color: '#444', margin: 0 }}>{Number(pin.price).toFixed(2)} TND</p>
+                      </div>
+                      <button onClick={() => handleRemoveFromPack(pin.id)} title="Remove from pack" style={removeBtnStyle}>&times;</button>
+                    </div>
+                  ))}
                 </div>
-                <input type="text" value={pinSearch} onChange={(e) => setPinSearch(e.target.value)}
-                  placeholder="Search pins..."
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600 mb-3" />
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {allPins
-                    .filter((p) => !packPins.some((pp) => pp.id === p.id))
-                    .filter((p) => !pinSearch || p.label.toLowerCase().includes(pinSearch.toLowerCase()))
-                    .map((pin) => (
-                      <label key={pin.id} className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-zinc-800 cursor-pointer">
-                        <input type="checkbox" checked={selectedPinIds.includes(pin.id)}
-                          onChange={() => toggleAddPin(pin.id)}
-                          className="rounded border-zinc-700 bg-zinc-950 text-pink-600 focus:ring-pink-500" />
-                        <div className="w-8 h-8 rounded bg-zinc-700 overflow-hidden shrink-0">
-                          {pin.thumbnail ? (
-                            <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-xs">📌</div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm truncate">{pin.label}</p>
-                          <p className="text-xs text-zinc-500">{Number(pin.price).toFixed(2)} TND</p>
-                        </div>
-                      </label>
-                    ))}
-                  {allPins.filter((p) => !packPins.some((pp) => pp.id === p.id)).length === 0 && (
-                    <p className="text-xs text-zinc-500 text-center py-4">All pins are already in this pack.</p>
-                  )}
+              )}
+
+              {showAddPins && (
+                <div style={{ borderTop: '1px solid #aca899', marginTop: '6px', paddingTop: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 'bold' }}>Add Pins to Pack</span>
+                    <span style={{ fontSize: '10px', color: '#555' }}>{selectedPinIds.length} selected</span>
+                  </div>
+                  <input type="text" value={pinSearch} onChange={(e) => setPinSearch(e.target.value)}
+                    placeholder="Search pins..." style={{ width: '100%', marginBottom: '4px' }} />
+                  <div style={{ maxHeight: '10rem', overflowY: 'auto', border: '1px solid #7f9db9', background: '#fff', padding: '2px' }}>
+                    {allPins
+                      .filter((p) => !packPins.some((pp) => pp.id === p.id))
+                      .filter((p) => !pinSearch || p.label.toLowerCase().includes(pinSearch.toLowerCase()))
+                      .map((pin) => (
+                        <label key={pin.id} className="flex items-center gap-2" style={{ padding: '2px 4px', cursor: 'pointer', fontSize: '11px' }}>
+                          <input type="checkbox" checked={selectedPinIds.includes(pin.id)}
+                            onChange={() => toggleAddPin(pin.id)} />
+                          <div style={{ width: '24px', height: '24px', background: '#fff', border: '1px solid #7f9db9', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                            {pin.thumbnail ? (
+                              <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+                            ) : (
+                              <img src={pinIcon} alt={pin.label} className="w-4 h-4" />
+                            )}
+                          </div>
+                          <span className="truncate" style={{ flex: 1, minWidth: 0 }}>{pin.label}</span>
+                        </label>
+                      ))}
+                    {allPins.filter((p) => !packPins.some((pp) => pp.id === p.id)).length === 0 && (
+                      <p style={{ fontSize: '10px', color: '#555', textAlign: 'center', padding: '8px 0', margin: 0 }}>
+                        All pins are already in this pack.
+                      </p>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                    <button onClick={handleAssignPins} disabled={selectedPinIds.length === 0 || addingPins} className="xp-btn">
+                      {addingPins ? 'Assigning...' : `Assign (${selectedPinIds.length})`}
+                    </button>
+                    <button onClick={() => { setShowAddPins(false); setPinSearch(''); setSelectedPinIds([]); }} className="xp-btn">Cancel</button>
+                  </div>
                 </div>
-                <div className="flex gap-2 mt-3">
-                  <button onClick={handleAssignPins} disabled={selectedPinIds.length === 0 || addingPins}
-                    className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500 disabled:opacity-50">
-                    {addingPins ? 'Assigning...' : `Assign (${selectedPinIds.length})`}
-                  </button>
-                  <button onClick={() => { setShowAddPins(false); setPinSearch(''); setSelectedPinIds([]); }}
-                    className="rounded bg-zinc-700 px-4 py-2 text-sm hover:bg-zinc-600">
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}

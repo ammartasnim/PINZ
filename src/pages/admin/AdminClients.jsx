@@ -2,12 +2,6 @@ import { useState, useEffect } from 'react';
 import { getAllUsersAdmin, updateUser } from '../../api/adminApi';
 import Pagination from '../../components/Pagination';
 
-const roleColors = {
-  ADMIN: 'bg-purple-500/20 text-purple-400',
-  CLIENT: 'bg-blue-500/20 text-blue-400',
-  GUEST: 'bg-amber-500/20 text-amber-400',
-};
-
 const LIMIT = 20;
 
 const AdminClients = () => {
@@ -66,148 +60,147 @@ const AdminClients = () => {
     }
   };
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading clients...</div>;
+  const roleClass = (r) => {
+    switch (r) {
+      case 'ADMIN': return 'st-confirmed';
+      case 'CLIENT': return 'st-paid';
+      case 'GUEST': return 'st-pending';
+      default: return '';
+    }
+  };
+
+  if (loading) return <div className="xp-loading">Loading clients...</div>;
 
   return (
-    <div className="text-white">
-      <h1 className="text-2xl font-bold mb-4">Clients</h1>
-
-      <div className="flex gap-2 mb-4">
-        <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
-          className="rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500">
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      {/* Filter toolbar */}
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }} className="xp-select">
           <option value="">All Roles</option>
           <option value="CLIENT">Client</option>
           <option value="GUEST">Guest</option>
         </select>
-        <span className="text-sm text-zinc-500 self-center">{total} users</span>
+        <span style={{ fontSize: '11px', color: '#444' }}>{total} users</span>
       </div>
 
-      {users.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">No users match the filter.</div>
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-lg border border-zinc-800">
-            <table className="w-full text-sm">
-              <thead className="bg-zinc-900 text-zinc-400 text-left">
-                <tr>
-                  <th className="px-4 py-3 font-medium">ID</th>
-                  <th className="px-4 py-3 font-medium">Username</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium">Role</th>
-                  <th className="px-4 py-3 font-medium">Auth Provider</th>
-                  <th className="px-4 py-3 font-medium">Joined</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-zinc-800/50">
-                    <td className="px-4 py-3 text-zinc-500">{user.id}</td>
-                    <td className="px-4 py-3 font-medium">{user.username}</td>
-                    <td className="px-4 py-3 text-zinc-300">{user.email || '-'}</td>
-                    <td className="px-4 py-3 text-zinc-400">{user.phone || '-'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded ${roleColors[user.role] || 'bg-zinc-700 text-zinc-300'}`}>
-                        {user.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-zinc-500 text-xs">{user.auth_provider}</td>
-                    <td className="px-4 py-3 text-zinc-500 text-xs">
-                      {user.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => openEdit(user)}
-                        className="rounded bg-zinc-700 px-2 py-1 text-xs hover:bg-zinc-600">
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Table viewport */}
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        {users.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '32px 0', fontSize: '11px', color: '#444' }}>
+            No users match the filter.
           </div>
-          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-        </>
-      )}
+        ) : (
+          <table className="xp-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Auth Provider</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id}>
+                  <td style={{ color: '#555' }}>{user.id}</td>
+                  <td className="font-medium">{user.username}</td>
+                  <td>{user.email || '-'}</td>
+                  <td style={{ color: '#444' }}>{user.phone || '-'}</td>
+                  <td>
+                    <span className={`font-medium ${roleClass(user.role)}`}>{user.role}</span>
+                  </td>
+                  <td style={{ fontSize: '10px', color: '#555' }}>{user.auth_provider}</td>
+                  <td style={{ fontSize: '10px', color: '#555' }}>
+                    {user.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
+                  </td>
+                  <td>
+                    <button onClick={() => openEdit(user)} className="xp-btn-sm">Edit</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
 
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
+      {/* Edit / Convert dialog */}
       {editUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={() => setEditUser(null)}>
-          <div className="bg-zinc-900 rounded-lg border border-zinc-800 w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">
+        <div className="xp-dialog-overlay" onClick={() => setEditUser(null)}>
+          <div className="window xp-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="title-bar">
+              <div className="title-bar-text">
                 {editUser.role === 'GUEST' ? 'Convert Guest to Client' : `Edit — ${editUser.username}`}
-              </h2>
-              <button onClick={() => setEditUser(null)} className="text-zinc-400 hover:text-white text-lg">&times;</button>
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Full Name</label>
-                <input type="text" value={formData.full_name}
-                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
               </div>
-              {editUser.role === 'CLIENT' && (
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Username</label>
-                  <input type="text" value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
+              <div className="title-bar-controls">
+                <button aria-label="Minimize" onClick={() => setEditUser(null)} />
+                <button aria-label="Maximize" />
+                <button aria-label="Close" onClick={() => setEditUser(null)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <div className="space-y-2">
+                <div className="field-row-stacked">
+                  <label>Full Name</label>
+                  <input type="text" value={formData.full_name}
+                    onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} />
                 </div>
-              )}
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Email</label>
-                <input type="email" value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Phone</label>
-                <input type="text" value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Secondary Phone</label>
-                <input type="text" value={formData.secondary_phone}
-                  onChange={(e) => setFormData({ ...formData, secondary_phone: e.target.value })}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Address</label>
-                <textarea value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600 resize-none" rows="2" />
-              </div>
-
-              {editUser.role === 'GUEST' && (
-                <>
-                  <hr className="border-zinc-800" />
-                  <p className="text-xs text-amber-400 font-medium">Convert to Client</p>
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Username</label>
+                {editUser.role === 'CLIENT' && (
+                  <div className="field-row-stacked">
+                    <label>Username</label>
                     <input type="text" value={formData.username}
-                      onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
+                      onChange={(e) => setFormData({ ...formData, username: e.target.value })} />
                   </div>
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Password</label>
-                    <input type="password" value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
-                  </div>
-                </>
-              )}
-            </div>
-            <div className="flex gap-2 mt-6 justify-end">
-              <button onClick={() => setEditUser(null)}
-                className="rounded bg-zinc-700 px-4 py-2 text-sm hover:bg-zinc-600">
-                Cancel
-              </button>
-              <button onClick={handleSave} disabled={saving}
-                className="rounded bg-pink-600 px-4 py-2 text-sm font-medium hover:bg-pink-500 disabled:opacity-50">
-                {saving ? 'Saving...' : 'Save'}
-              </button>
+                )}
+                <div className="field-row-stacked">
+                  <label>Email</label>
+                  <input type="email" value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+                </div>
+                <div className="field-row-stacked">
+                  <label>Phone</label>
+                  <input type="text" value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                </div>
+                <div className="field-row-stacked">
+                  <label>Secondary Phone</label>
+                  <input type="text" value={formData.secondary_phone}
+                    onChange={(e) => setFormData({ ...formData, secondary_phone: e.target.value })} />
+                </div>
+                <div className="field-row-stacked">
+                  <label>Address</label>
+                  <textarea value={formData.address} rows={2}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
+                </div>
+
+                {editUser.role === 'GUEST' && (
+                  <>
+                    <div style={{ borderTop: '1px solid #aca899', margin: '6px 0' }} />
+                    <p style={{ fontSize: '11px', color: '#b45309', fontWeight: 'bold' }}>Convert to Client</p>
+                    <div className="field-row-stacked">
+                      <label>Username</label>
+                      <input type="text" value={formData.username}
+                        onChange={(e) => setFormData({ ...formData, username: e.target.value })} />
+                    </div>
+                    <div className="field-row-stacked">
+                      <label>Password</label>
+                      <input type="password" value={formData.password}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+                    </div>
+                  </>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '6px', marginTop: '10px', justifyContent: 'flex-end' }}>
+                <button onClick={() => setEditUser(null)} className="xp-btn">Cancel</button>
+                <button onClick={handleSave} disabled={saving} className="xp-btn">
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -13,6 +13,13 @@ import startBtnImg from '../assets/start btn.png';
 import startBtnPressedImg from '../assets/startb btn pressed.png';
 import TabButton from './TabButton';
 import cartImg from '../assets/cart.png';
+import dashboardIcon from '../assets/Administrative Tools.png';
+import ordersIcon from '../assets/Windows Journal.png';
+import newOrderIcon from '../assets/Add New Programs.png';
+import pinsIcon from '../assets/pin icon.png';
+import packsIcon from '../assets/Folder View.png';
+import clientsIcon from '../assets/User Accounts.png';
+import supportIcon from '../assets/OE Inbox.png';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -100,22 +107,22 @@ const Navbar = () => {
                 <>
                   <div className="border-t border-gray-200 my-1" />
                   <div className="px-4 py-1 text-xs text-gray-400 uppercase">Admin</div>
-                  <Link to="/admin" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">📊 Dashboard</Link>
-                  <Link to="/admin/orders" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">📦 Orders</Link>
-                  <Link to="/admin/orders/create" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">➕ New Order</Link>
-                  <Link to="/admin/pins" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">📌 Pins</Link>
-                  <Link to="/admin/packs" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">📁 Packs</Link>
+                  <Link to="/admin" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={dashboardIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Dashboard</Link>
+                  <Link to="/admin/orders" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={ordersIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Orders</Link>
+                  <Link to="/admin/orders/create" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={newOrderIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />New Order</Link>
+                  <Link to="/admin/pins" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={pinsIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Pins</Link>
+                  <Link to="/admin/packs" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={packsIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Packs</Link>
                   <Link to="/admin/tags" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">🏷️ Tags</Link>
-                  <Link to="/admin/clients" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">👥 Clients</Link>
+                  <Link to="/admin/clients" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={clientsIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Clients</Link>
                   <Link to="/admin/payments" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">💳 Payments</Link>
-                  <Link to="/admin/contacts" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">✉️ Support</Link>
+                  <Link to="/admin/contacts" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm"><img src={supportIcon} alt="" className="h-3.5 w-3.5 inline-block mr-1" />Support</Link>
                   <div className="border-t border-gray-200 my-1" />
                   <button onClick={async () => { await logout(); closeStart(); navigate('/'); }} className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">Landing</button>
                 </>
               )}
               <div className="border-t border-gray-200 my-1" />
               {!user && <Link to="/login" onClick={closeStart} className="block px-4 py-2 hover:bg-gray-100 text-sm">Sign In</Link>}
-              {user && <button onClick={() => { logout(); closeStart(); }} className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">Logout ({user.username})</button>}
+              {user && <button onClick={async () => { await logout(); closeStart(); navigate('/'); }} className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-sm">Logout ({user.username})</button>}
             </div>
           )}
         </div>
@@ -185,7 +192,7 @@ const Navbar = () => {
         {/* Your original side button absolute container */}
         <div className="absolute right-0 top-0 h-full z-10">
           <div className="h-full group">
-            <button className="h-full flex items-center">
+            <button onClick={() => navigate('/home')} className="h-full flex items-center">
               <img src={brBtnImg} alt="" className="h-full group-hover:hidden" />
               <img src={brBtnHoveredImg} alt="" className="h-full hidden group-hover:block" />
             </button>

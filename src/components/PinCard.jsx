@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import cartImg from '../assets/cart.png';
 import favoritesImg from '../assets/Favorites.png';
 import heartsImg from '../assets/Hearts.png';
+import pinIcon from '../assets/pin icon.png';
 
 const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited }) => {
   return (
@@ -31,7 +32,7 @@ const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited })
                 className="xp-pin-thumb w-full h-full object-cover" 
               />
             ) : (
-              <span className="text-3xl">📌</span>
+              <img src={pinIcon} alt={pin.label} className="w-8 h-8" />
             )}
           </div>
         </Link>
@@ -50,19 +51,20 @@ const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited })
       </div>
 
       {/* Button action container */}
-      <div className="flex-1 mt-3 pt-1 flex flex-wrap content-center items-center gap-1">
+      <div className="flex-1  flex items-center justify-center gap-1">
         {onLike && (
           <button
             type="button"
             onClick={() => onLike(pin)}
-            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-0.5"
             style={{
-              padding: '2px 6px',
-              fontSize: '10px',
+              padding: '1px 4px',
+              fontSize: '9px',
               fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+              minWidth: 'unset',
             }}
           >
-            <img src={heartsImg} alt="" className="h-3 w-3" />
+            <img src={heartsImg} alt="" className="h-1.5 w-1.5" />
             {isLiked ? 'Liked' : 'Like'}
           </button>
         )}
@@ -71,14 +73,15 @@ const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited })
           <button
             type="button"
             onClick={() => onFavorite(pin)}
-            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-0.5"
             style={{
-              padding: '2px 6px',
-              fontSize: '10px',
+              padding: '1px 4px',
+              fontSize: '9px',
               fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+              minWidth: 'unset',
             }}
           >
-            <img src={favoritesImg} alt="" className="h-3 w-3" />
+            <img src={favoritesImg} alt="" className="h-1.5 w-1.5" />
             {isFavorited ? 'Saved' : 'Save'}
           </button>
         )}
@@ -87,14 +90,15 @@ const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited })
           <button
             type="button"
             onClick={() => onAddToCart(pin)}
-            className="text-black font-normal cursor-pointer inline-flex items-center gap-1"
+            className="text-black font-normal cursor-pointer inline-flex items-center gap-0.5"
             style={{
-              padding: '2px 6px',
-              fontSize: '10px',
+              padding: '1px 4px',
+              fontSize: '9px',
               fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+              minWidth: 'unset',
             }}
           >
-            <img src={cartImg} alt="" className="h-3 w-3" />
+            <img src={cartImg} alt="" className="h-1.5 w-1.5" />
             Add
           </button>
         )}

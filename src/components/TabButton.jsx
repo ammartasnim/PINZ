@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import tabImg from '../assets/tab.png';
 import tabPressedImg from '../assets/tab pressed.png';
 
-const TabButton = ({ to, onClick, children, badge, badgeColor = 'bg-pink-600', active }) => {
+const TabButton = ({ to, onClick, children, badge, badgeColor = 'bg-red-700', active }) => {
   const cls = "relative inline-block select-none";
 
   const linkTo = onClick ? '#' : to;

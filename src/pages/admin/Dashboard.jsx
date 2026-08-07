@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getDashboardStats } from '../../api/adminApi';
+import newOrderIcon from '../../assets/Add New Programs.png';
+import pinsIcon from '../../assets/pin icon.png';
+import packsIcon from '../../assets/Folder View.png';
+import supportIcon from '../../assets/OE Inbox.png';
 
 const Dashboard = () => {
   const [data, setData] = useState(null);
@@ -13,102 +17,88 @@ const Dashboard = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading dashboard...</div>;
+  if (loading) return <div className="xp-loading">Loading dashboard...</div>;
 
   const d = data || {};
   const recentOrders = d.recentOrders || [];
 
+  const stats = [
+    { label: 'Total Orders', value: d.totalOrders || 0, color: '#0b5394' },
+    { label: 'Revenue', value: `${Number(d.totalRevenue || 0).toFixed(2)} TND`, color: '#3a8a00' },
+    { label: 'Pending', value: d.pendingOrders || 0, color: '#b45309' },
+    { label: 'Unread Support', value: d.unreadContacts || 0, color: '#cc0000' },
+    { label: 'Confirmed', value: d.confirmedOrders || 0, color: '#0b5394' },
+    { label: 'Delivered', value: d.deliveredOrders || 0, color: '#3a8a00' },
+    { label: 'Pending Payments', value: d.pendingPayments || 0, color: '#b45309' },
+    { label: 'Clients', value: d.clientCount || 0, color: '#000000' },
+  ];
+
+  const orderStatusClass = (s) => {
+    switch (s) {
+      case 'DELIVERED': return 'st-delivered';
+      case 'CONFIRMED': return 'st-confirmed';
+      case 'CANCELLED': return 'st-cancelled';
+      default: return 'st-pending';
+    }
+  };
+
   return (
-    <div className="text-white">
-      <h1 className="text-2xl font-bold mb-6">Dashboard</h1>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Total Orders</p>
-          <p className="text-3xl font-bold text-pink-400 mt-1">{d.totalOrders || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Revenue</p>
-          <p className="text-3xl font-bold text-green-400 mt-1">{Number(d.totalRevenue || 0).toFixed(2)} TND</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Pending</p>
-          <p className="text-3xl font-bold text-amber-400 mt-1">{d.pendingOrders || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Unread Support</p>
-          <p className="text-3xl font-bold text-red-400 mt-1">{d.unreadContacts || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Confirmed</p>
-          <p className="text-3xl font-bold text-blue-400 mt-1">{d.confirmedOrders || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Delivered</p>
-          <p className="text-3xl font-bold text-green-400 mt-1">{d.deliveredOrders || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Pending Payments</p>
-          <p className="text-3xl font-bold text-amber-400 mt-1">{d.pendingPayments || 0}</p>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">Clients</p>
-          <p className="text-3xl font-bold text-zinc-100 mt-1">{d.clientCount || 0}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Recent Orders</h2>
-            <Link to="/admin/orders" className="text-xs text-pink-500 hover:underline">View all</Link>
-          </div>
-          {recentOrders.length === 0 ? (
-            <p className="text-zinc-500 text-sm">No orders yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {recentOrders.map((order) => (
-                <Link
-                  key={order.id}
-                  to={`/admin/orders/${order.id}`}
-                  className="flex items-center justify-between p-2 rounded hover:bg-zinc-800 text-sm"
-                >
-                  <div>
-                    <span className="font-medium">#{order.id}</span>
-                    <span className="text-zinc-500 ml-2">{order.customer_name}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs px-2 py-0.5 rounded ${
-                      order.order_status === 'DELIVERED' ? 'bg-green-500/20 text-green-400' :
-                      order.order_status === 'CONFIRMED' ? 'bg-blue-500/20 text-blue-400' :
-                      order.order_status === 'CANCELLED' ? 'bg-red-500/20 text-red-400' :
-                      'bg-amber-500/20 text-amber-400'
-                    }`}>{order.order_status}</span>
-                    <span className="text-pink-400">{Number(order.total).toFixed(2)} TND</span>
-                  </div>
-                </Link>
-              ))}
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        {/* Stat cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginBottom: '8px' }}>
+          {stats.map((card) => (
+            <div key={card.label} className="xp-section" style={{ marginBottom: 0 }}>
+              <div style={{ fontSize: '10px', color: '#555', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                {card.label}
+              </div>
+              <div style={{ fontSize: '20px', fontWeight: 'bold', color: card.color, marginTop: '2px' }}>
+                {card.value}
+              </div>
             </div>
-          )}
+          ))}
         </div>
 
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Quick Actions</h2>
+        {/* Recent orders + quick actions */}
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '6px', alignItems: 'start' }}>
+          <div className="xp-section" style={{ marginBottom: 0 }}>
+            <div className="xp-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Recent Orders</span>
+              <Link to="/admin/orders" className="xp-btn-sm">View all</Link>
+            </div>
+            {recentOrders.length === 0 ? (
+              <p style={{ fontSize: '11px', color: '#555', margin: 0 }}>No orders yet.</p>
+            ) : (
+              <div className="flex flex-col gap-1">
+                {recentOrders.map((order) => (
+                  <Link
+                    key={order.id}
+                    to={`/admin/orders/${order.id}`}
+                    className="xp-list-item flex items-center justify-between"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <div>
+                      <span className="font-medium">#{order.id}</span>
+                      <span style={{ color: '#555', marginLeft: '6px' }}>{order.customer_name}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className={`font-medium ${orderStatusClass(order.order_status)}`}>{order.order_status}</span>
+                      <span className="font-medium">{Number(order.total).toFixed(2)} TND</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Link to="/admin/orders/create" className="p-3 rounded bg-zinc-800 hover:bg-zinc-700 text-sm text-center">
-              ➕ New Custom Order
-            </Link>
-            <Link to="/admin/pins/create" className="p-3 rounded bg-zinc-800 hover:bg-zinc-700 text-sm text-center">
-              📌 New Pin
-            </Link>
-            <Link to="/admin/packs" className="p-3 rounded bg-zinc-800 hover:bg-zinc-700 text-sm text-center">
-              📁 Manage Packs
-            </Link>
-            <Link to="/admin/contacts" className="p-3 rounded bg-zinc-800 hover:bg-zinc-700 text-sm text-center">
-              ✉️ Support Desk
-            </Link>
+
+          <div className="xp-section" style={{ marginBottom: 0 }}>
+            <div className="xp-section-title">Quick Actions</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+              <Link to="/admin/orders/create" className="xp-btn-sm" style={{ justifyContent: 'center' }}><img src={newOrderIcon} alt="" className="h-3.5 w-3.5" />New Custom Order</Link>
+              <Link to="/admin/pins/create" className="xp-btn-sm" style={{ justifyContent: 'center' }}><img src={pinsIcon} alt="" className="h-3.5 w-3.5" />New Pin</Link>
+              <Link to="/admin/packs" className="xp-btn-sm" style={{ justifyContent: 'center' }}><img src={packsIcon} alt="" className="h-3.5 w-3.5" />Manage Packs</Link>
+              <Link to="/admin/contacts" className="xp-btn-sm" style={{ justifyContent: 'center' }}><img src={supportIcon} alt="" className="h-3.5 w-3.5" />Support Desk</Link>
+            </div>
           </div>
         </div>
       </div>

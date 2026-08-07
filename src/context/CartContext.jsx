@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import * as cartApi from '../api/cartApi';
+import XPToast from '../components/XPToast';
 
 const LS_KEY = 'pinz_cart';
 const CartContext = createContext(null);
@@ -8,6 +9,7 @@ const CartContext = createContext(null);
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [cartToast, setCartToast] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -47,6 +49,13 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = async (item, quantity = 1) => {
     const pinId = typeof item === 'object' ? item.id : item;
+    const label = typeof item === 'object' && item.label ? item.label : `Pin #${pinId}`;
+    const notify = (success, message) =>
+      setCartToast({
+        variant: success ? 'success' : 'error',
+        title: success ? 'Added to Cart' : 'Error',
+        message: success ? `"${label}" added to cart.` : message,
+      });
 
     if (!user) {
       const stored = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
@@ -67,15 +76,19 @@ export const CartProvider = ({ children }) => {
       }
       localStorage.setItem(LS_KEY, JSON.stringify(stored));
       setCartItems(stored);
+      notify(true);
       return { success: true };
     }
 
     try {
       await cartApi.addItemToCart(pinId, quantity);
       await refreshCart();
+      notify(true);
       return { success: true };
     } catch (error) {
-      return { success: false, message: error.response?.data?.message || 'Failed to add item.' };
+      const message = error.response?.data?.message || 'Failed to add item.';
+      notify(false, message);
+      return { success: false, message };
     }
   };
 
@@ -170,6 +183,14 @@ export const CartProvider = ({ children }) => {
       }}
     >
       {children}
+      {cartToast && (
+        <XPToast
+          title={cartToast.title}
+          message={cartToast.message}
+          variant={cartToast.variant}
+          onClose={() => setCartToast(null)}
+        />
+      )}
     </CartContext.Provider>
   );
 };

@@ -128,155 +128,163 @@ const CreateOrder = () => {
     }
   };
 
+  const removeBtnStyle = {
+    fontSize: '13px',
+    lineHeight: '1',
+    color: '#cc0000',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: '2px 4px',
+    minWidth: 'unset',
+    minHeight: 'unset',
+    boxShadow: 'none',
+    alignSelf: 'center',
+  };
+
   return (
-    <div className="text-white max-w-3xl">
-      <h1 className="text-2xl font-bold mb-6">Create Custom Order</h1>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+     
 
-      <form onSubmit={handleSubmit}>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4">
-          <h2 className="font-semibold mb-3">Customer Information</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <label className="block text-sm text-zinc-400 mb-1">Full Name *</label>
-              <input type="text" name="customerName" value={form.customerName} onChange={handleChange} required
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        <form onSubmit={handleSubmit}>
+          {/* Customer Information */}
+          <div className="xp-section">
+            <div className="xp-section-title">Customer Information</div>
+            <div className="field-row-stacked">
+              <label>Full Name *</label>
+              <input type="text" name="customerName" value={form.customerName} onChange={handleChange} required />
             </div>
-            <div>
-              <label className="block text-sm text-zinc-400 mb-1">Phone *</label>
-              <input type="text" name="customerNumber" value={form.customerNumber} onChange={handleChange} required
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-            </div>
-            <div>
-              <label className="block text-sm text-zinc-400 mb-1">Alt Phone</label>
-              <input type="text" name="customerSecondNum" value={form.customerSecondNum} onChange={handleChange}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+              <div className="field-row-stacked">
+                <label>Phone *</label>
+                <input type="text" name="customerNumber" value={form.customerNumber} onChange={handleChange} required />
+              </div>
+              <div className="field-row-stacked">
+                <label>Alt Phone</label>
+                <input type="text" name="customerSecondNum" value={form.customerSecondNum} onChange={handleChange} />
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4">
-          <h2 className="font-semibold mb-3">Delivery Details</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <LocationSelector
-              gouvernorat={form.gouvernorat}
-              delegation={form.delegation}
-              address={form.deliveryAddress}
-              onChange={(field, value) => handleChange({ target: { name: field, value } })}
-            />
-            <div className="col-span-2">
-              <label className="block text-sm text-zinc-400 mb-1">Delivery Address *</label>
-              <textarea name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-y" />
-            </div>
-            <div>
-              <label className="block text-sm text-zinc-400 mb-1">Delivery Method</label>
-              <select name="deliveryMethod" value={form.deliveryMethod} onChange={handleChange}
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500">
-                <option value="PERSONAL_DELIVERY">Personal Delivery</option>
-                <option value="DELIVERY_SERVICE">Delivery Service</option>
-                <option value="RAPID_POSTE">Rapid Poste</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm text-zinc-400 mb-1">Shipping Fee (TND)</label>
-              <input type="number" name="shippingFee" value={form.shippingFee} onChange={handleChange} min="0" step="0.5"
-                className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 mb-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Order Items</h2>
-            <button type="button" onClick={addItem} className="rounded bg-zinc-700 px-3 py-1 text-xs hover:bg-zinc-600">
-              + Add Item
-            </button>
-          </div>
-
-          {orderItems.map((item, idx) => (
-            <div key={idx} className="flex items-start gap-2 mb-2 p-2 rounded bg-zinc-800/50">
-              <div className="flex-1">
-                <label className="block text-xs text-zinc-500 mb-1">Type</label>
-                <select value={item.type} onChange={(e) => updateItem(idx, 'type', e.target.value)}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500">
-                  <option value="existing">From Catalog</option>
-                  <option value="custom">New Custom Pin</option>
+          {/* Delivery Details */}
+          <div className="xp-section">
+            <div className="xp-section-title">Delivery Details</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+              <LocationSelector
+                gouvernorat={form.gouvernorat}
+                delegation={form.delegation}
+                address={form.deliveryAddress}
+                onChange={(field, value) => handleChange({ target: { name: field, value } })}
+                onAutoDetect={() => {}}
+              />
+              <div className="field-row-stacked" style={{ gridColumn: '1 / -1' }}>
+                <label>Delivery Address *</label>
+                <textarea name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2} />
+              </div>
+              <div className="field-row-stacked">
+                <label>Delivery Method</label>
+                <select name="deliveryMethod" value={form.deliveryMethod} onChange={handleChange}>
+                  <option value="PERSONAL_DELIVERY">Personal Delivery</option>
+                  <option value="DELIVERY_SERVICE">Delivery Service</option>
+                  <option value="RAPID_POSTE">Rapid Poste</option>
                 </select>
               </div>
-
-              {item.type === 'existing' ? (
-                <>
-                  <div ref={(el) => { pinRefs.current[idx] = el; }} className="flex-[2] relative">
-                    <label className="block text-xs text-zinc-500 mb-1">Pin</label>
-                    {pinDropdownOpen[idx] ? (
-                      <>
-                        <input type="text" value={item.pinSearch || ''} onChange={(e) => { updateItem(idx, 'pinSearch', e.target.value); }} autoFocus
-                          placeholder="Search pins..." className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                        <div className="absolute z-20 w-full mt-1 rounded border border-zinc-700 bg-zinc-950 max-h-40 overflow-y-auto">
-                          {pins.filter((p) => { const s = (item.pinSearch || '').toLowerCase(); return !s || p.label.toLowerCase().includes(s); }).map((p) => (
-                            <button key={p.id} type="button" onClick={() => { updateItemFields(idx, { pinId: String(p.id), pinSearch: '' }); setPinDropdownOpen((prev) => ({ ...prev, [idx]: false })); }}
-                              className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${Number(item.pinId) === p.id ? 'text-pink-400' : 'text-white'}`}>
-                              {p.label}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    ) : item.pinId ? (
-                      <button type="button" onClick={() => setPinDropdownOpen((prev) => ({ ...prev, [idx]: true }))}
-                        className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-left text-white hover:border-pink-500">
-                        {pins.find((p) => p.id === Number(item.pinId))?.label || 'Unknown pin'}
-                      </button>
-                    ) : (
-                      <input type="text" value={item.pinSearch || ''} onChange={(e) => { updateItem(idx, 'pinSearch', e.target.value); setPinDropdownOpen((prev) => ({ ...prev, [idx]: true })); }}
-                        onFocus={() => setPinDropdownOpen((prev) => ({ ...prev, [idx]: true }))} placeholder="Search pins..."
-                        className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                    )}
-                  </div>
-                  <div className="w-20">
-                    <label className="block text-xs text-zinc-500 mb-1">Qty</label>
-                    <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(idx, 'quantity', e.target.value)}
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex-1">
-                    <label className="block text-xs text-zinc-500 mb-1">Label *</label>
-                    <input type="text" value={item.label} onChange={(e) => updateItem(idx, 'label', e.target.value)} placeholder="Custom pin name"
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                  </div>
-                  <div className="w-24">
-                    <label className="block text-xs text-zinc-500 mb-1">Price *</label>
-                    <input type="number" min="0" step="0.5" value={item.price} onChange={(e) => updateItem(idx, 'price', e.target.value)} placeholder="3.00"
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                  </div>
-                  <div className="w-20">
-                    <label className="block text-xs text-zinc-500 mb-1">Qty</label>
-                    <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(idx, 'quantity', e.target.value)}
-                      className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500" />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-xs text-zinc-500 mb-1">Image</label>
-                    <input type="file" accept="image/*" onChange={(e) => handleFile(idx, e)}
-                      className="w-full text-xs text-zinc-400 file:mr-2 file:rounded file:border-0 file:bg-pink-600 file:px-2 file:py-1 file:text-xs file:text-white" />
-                    {item.preview && (
-                      <img src={item.preview} alt="preview" className="mt-1 w-10 h-10 rounded object-cover border border-zinc-700" />
-                    )}
-                  </div>
-                </>
-              )}
-              <button type="button" onClick={() => removeItem(idx)} className="p-1.5 text-red-400 hover:text-red-300 text-sm mt-5">
-                ✕
-              </button>
+              <div className="field-row-stacked">
+                <label>Shipping Fee (TND)</label>
+                <input type="number" name="shippingFee" value={form.shippingFee} onChange={handleChange} min="0" step="0.5" />
+              </div>
             </div>
-          ))}
-        </div>
+          </div>
 
-        <button type="submit" disabled={submitting}
-          className="w-full rounded bg-pink-600 py-3 font-medium text-white hover:bg-pink-500 disabled:opacity-50">
-          {submitting ? 'Creating Order...' : 'Create Custom Order'}
-        </button>
-      </form>
+          {/* Order Items */}
+          <div className="xp-section">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <div className="xp-section-title" style={{ marginBottom: 0 }}>Order Items</div>
+              <button type="button" onClick={addItem} className="xp-btn-sm">+ Add Item</button>
+            </div>
+
+            {orderItems.map((item, idx) => (
+              <div key={idx} className="xp-list-item" style={{ display: 'flex', gap: '4px', marginBottom: '4px' }}>
+                <div style={{ width: '7rem', minWidth: '7rem' }}>
+                  <label style={{ fontSize: '10px', color: '#444' }}>Type</label>
+                  <select value={item.type} onChange={(e) => updateItem(idx, 'type', e.target.value)} style={{ width: '100%' }}>
+                    <option value="existing">From Catalog</option>
+                    <option value="custom">New Custom Pin</option>
+                  </select>
+                </div>
+
+                {item.type === 'existing' ? (
+                  <>
+                    <div ref={(el) => { pinRefs.current[idx] = el; }} style={{ flex: 2, minWidth: 0, position: 'relative' }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Pin</label>
+                      <button type="button" className="loc-field"
+                        onClick={() => setPinDropdownOpen((prev) => ({ ...prev, [idx]: !prev[idx] }))}>
+                        {pins.find((p) => p.id === Number(item.pinId))?.label || 'Search pins...'}
+                      </button>
+                      {pinDropdownOpen[idx] && (
+                        <div className="loc-menu" style={{ position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, marginTop: '2px' }}>
+                          <input type="text" value={item.pinSearch || ''}
+                            onChange={(e) => updateItem(idx, 'pinSearch', e.target.value)}
+                            placeholder="Search pins..." autoFocus
+                            style={{ width: '100%', marginBottom: '2px', boxSizing: 'border-box' }} />
+                          <div style={{ maxHeight: '9rem', overflowY: 'auto' }}>
+                            {pins.filter((p) => {
+                              const s = (item.pinSearch || '').toLowerCase();
+                              return !s || p.label.toLowerCase().includes(s);
+                            }).map((p) => (
+                              <button key={p.id} type="button"
+                                onClick={() => { updateItemFields(idx, { pinId: String(p.id), pinSearch: '' }); setPinDropdownOpen((prev) => ({ ...prev, [idx]: false })); }}
+                                className={`loc-item ${Number(item.pinId) === p.id ? 'loc-item-selected' : ''}`}>
+                                {p.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ width: '3.5rem', minWidth: '3.5rem' }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Qty</label>
+                      <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(idx, 'quantity', e.target.value)} style={{ width: '100%' }} />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Label *</label>
+                      <input type="text" value={item.label} onChange={(e) => updateItem(idx, 'label', e.target.value)} placeholder="Custom pin name" style={{ width: '100%' }} />
+                    </div>
+                    <div style={{ width: '4.5rem', minWidth: '4.5rem' }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Price *</label>
+                      <input type="number" min="0" step="0.5" value={item.price} onChange={(e) => updateItem(idx, 'price', e.target.value)} placeholder="3.00" style={{ width: '100%' }} />
+                    </div>
+                    <div style={{ width: '3.5rem', minWidth: '3.5rem' }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Qty</label>
+                      <input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(idx, 'quantity', e.target.value)} style={{ width: '100%' }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <label style={{ fontSize: '10px', color: '#444' }}>Image</label>
+                      <input type="file" accept="image/*" onChange={(e) => handleFile(idx, e)} style={{ padding: '2px', width: '100%', boxSizing: 'border-box' }} />
+                      {item.preview && (
+                        <img src={item.preview} alt="preview" style={{ marginTop: '2px', width: '32px', height: '32px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                      )}
+                    </div>
+                  </>
+                )}
+
+                <button type="button" onClick={() => removeItem(idx)} title="Remove item" style={removeBtnStyle}>✕</button>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+            <button type="submit" disabled={submitting} className="xp-btn">
+              {submitting ? 'Creating Order...' : 'Create Custom Order'}
+            </button>
+            <button type="button" onClick={() => navigate('/admin/orders')} className="xp-btn">Cancel</button>
+          </div>
+        </form>
+      </div>
 
       {toast && (
         <XPToast

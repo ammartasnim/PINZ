@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import XPToast from '../components/XPToast';
+import userIcon from '../assets/My Computer.png';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -40,77 +41,131 @@ const Register = () => {
   };
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg border border-zinc-800 bg-zinc-900 p-6"
+    <div
+      className="xp-scope"
+      style={{
+        height: 'calc(100dvh - 6rem)',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <style>{`
+        .register-form .field-row-stacked label {
+          font-size: 12px;
+          margin-bottom: 1px;
+          margin-left: 1px;
+        }
+        .register-form .field-row-stacked input {
+          margin-top: 1px;
+        }
+      `}</style>
+
+      <div
+        style={{
+          transform: 'scale(1.5)',
+          transformOrigin: 'center center',
+        }}
       >
-        <h1 className="mb-6 text-xl font-bold text-white">Create account</h1>
+        <div className="window" style={{ width: '24rem' }}>
+          <div className="title-bar">
+            <div className="title-bar-text flex items-center gap-1">
+              <img src={userIcon} alt="" className="h-4 w-4" />
+              Create Account
+            </div>
+            <div className="title-bar-controls">
+              <button aria-label="Minimize" onClick={() => navigate('/')} />
+              <button aria-label="Maximize" />
+              <button aria-label="Close" onClick={() => navigate('/')} />
+            </div>
+          </div>
 
-        <label className="mb-1 block text-sm text-zinc-400">Full Name (optional)</label>
-        <input
-          type="text"
-          name="full_name"
-          value={formData.full_name}
-          onChange={handleChange}
-          className="mb-4 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
-        />
+          <div className="window-body">
+            <form onSubmit={handleSubmit} className="register-form space-y-1">
+              <div className="field-row-stacked">
+                <label htmlFor="full_name">Full Name (optional)</label>
+                <input
+                  id="full_name"
+                  name="full_name"
+                  type="text"
+                  value={formData.full_name}
+                  onChange={handleChange}
+                  className="w-full"
+                />
+              </div>
 
-        <label className="mb-1 block text-sm text-zinc-400">Username</label>
-        <input
-          type="text"
-          name="username"
-          value={formData.username}
-          onChange={handleChange}
-          required
-          className="mb-4 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
-        />
+              <div className="field-row-stacked">
+                <label htmlFor="username">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  value={formData.username}
+                  onChange={handleChange}
+                  required
+                  className="w-full"
+                />
+              </div>
 
-        <label className="mb-1 block text-sm text-zinc-400">Email</label>
-        <input
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          required
-          className="mb-4 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
-        />
+              <div className="field-row-stacked">
+                <label htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  className="w-full"
+                />
+              </div>
 
-        <label className="mb-1 block text-sm text-zinc-400">Phone (optional)</label>
-        <input
-          type="text"
-          name="phone"
-          value={formData.phone}
-          onChange={handleChange}
-          className="mb-4 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
-        />
+              <div className="field-row-stacked">
+                <label htmlFor="phone">Phone (optional)</label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="text"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="w-full"
+                />
+              </div>
 
-        <label className="mb-1 block text-sm text-zinc-400">Password</label>
-        <input
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-          minLength={8}
-          className="mb-6 w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500"
-        />
+              <div className="field-row-stacked">
+                <label htmlFor="password">Password</label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  minLength={8}
+                  className="w-full"
+                />
+              </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded bg-pink-600 py-2 font-medium text-white hover:bg-pink-500 disabled:opacity-50"
-        >
-          {submitting ? 'Creating account…' : 'Create account'}
-        </button>
+              <div className="flex justify-center gap-2 pt-2">
+                <button type="submit" disabled={submitting}>
+                  {submitting ? 'Creating account…' : 'Create Account'}
+                </button>
+              </div>
+            </form>
 
-        <p className="mt-4 text-center text-sm text-zinc-500">
-          Already have an account?{' '}
-          <Link to="/login" className="text-pink-500 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </form>
+            <p
+              className="text-center mt-3"
+              style={{ fontSize: '11px', fontFamily: "Tahoma, 'Segoe UI', sans-serif", color: '#000' }}
+            >
+              Already have an account?{' '}
+              <Link to="/login" className="text-blue-800 hover:underline">
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </div>
+      </div>
 
       {toast && (
         <XPToast

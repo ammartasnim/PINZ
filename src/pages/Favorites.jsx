@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PinCard from '../components/PinCard';
 import * as pinApi from '../api/pinApi';
 import { useCart } from '../context/CartContext';
@@ -7,9 +7,11 @@ import XPToast from '../components/XPToast';
 import favIcon from '../assets/Internet Hearts.png';
 
 const Favorites = () => {
+  const navigate = useNavigate();
   const [pins, setPins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [likedIds, setLikedIds] = useState(() => new Set());
   const { addToCart } = useCart();
 
   useEffect(() => {
@@ -33,6 +35,21 @@ const Favorites = () => {
       setPins((prev) => prev.filter((p) => p.id !== pinId));
     } catch (err) {
       console.error('Failed to remove from wishlist:', err.message);
+    }
+  };
+
+  const handleLike = async (pin) => {
+    const pinId = pin.id ?? pin;
+    try {
+      const res = await pinApi.togglePinLike(pinId);
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (res.data?.isLiked) next.add(pinId);
+        else next.delete(pinId);
+        return next;
+      });
+    } catch (err) {
+      console.error('Like toggle failed:', err.message);
     }
   };
 
@@ -119,20 +136,20 @@ const Favorites = () => {
           transformOrigin: 'center center',
         }}
       >
-        <div className="window" style={{ width: '52rem' }}>
+        <div className="window" style={{ width: '52rem', maxHeight: 'calc((100dvh - 6rem) / 1.5)', display: 'flex', flexDirection: 'column' }}>
           <div className="title-bar">
             <div className="title-bar-text flex items-center gap-1">
               <img src={favIcon} alt="" className="h-4 w-4" />
               My Wishlist
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" />
+              <button aria-label="Minimize" onClick={() => navigate(-1)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" />
+              <button aria-label="Close" onClick={() => navigate(-1)} />
             </div>
           </div>
 
-          <div className="window-body">
+          <div className="window-body" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <div 
               style={{ 
                 fontFamily: 'Tahoma, sans-serif',
@@ -151,7 +168,7 @@ const Favorites = () => {
 
             <div 
               className="xp-viewport" 
-              style={{ maxHeight: '60vh', minHeight: '180px', overflowY: 'auto', padding: '6px' }}
+              style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}
             >
               {loading ? (
                 <p style={{ fontFamily: 'Tahoma, sans-serif', fontSize: '12px', padding: '8px', color: '#555' }}>Loading wishlist...</p>
@@ -166,7 +183,7 @@ const Favorites = () => {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
+                    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
                     gap: '6px',
                   }}
                 >
@@ -174,8 +191,10 @@ const Favorites = () => {
                     <div key={pin.id} className="xp-pin-card-wrapper">
                       <PinCard
                         pin={pin}
+                        onLike={handleLike}
                         onFavorite={handleRemove}
                         onAddToCart={handleAddToCart}
+                        isLiked={likedIds.has(pin.id)}
                         isFavorited={true}
                       />
                     </div>

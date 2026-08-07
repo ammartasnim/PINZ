@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import * as contactApi from '../api/contactApi';
 import contactIcon from '../assets/OE Inbox.png';
+import { useNavigate } from 'react-router-dom';
 import XPToast from '../components/XPToast';
 
 const Contact = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
@@ -57,9 +59,9 @@ const Contact = () => {
               Contact
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" />
+              <button aria-label="Minimize" onClick={() => navigate(-1)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" />
+              <button aria-label="Close" onClick={() => navigate(-1)} />
             </div>
           </div>
 

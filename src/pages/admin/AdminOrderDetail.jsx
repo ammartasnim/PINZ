@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import * as orderApi from '../../api/orderApi';
 import * as paymentApi from '../../api/paymentApi';
 import XPToast from '../../components/XPToast';
+import pinIcon from '../../assets/pin icon.png';
 
 const AdminOrderDetail = () => {
   const { id } = useParams();
@@ -55,135 +56,143 @@ const AdminOrderDetail = () => {
       .catch((err) => setToast({ title: 'Error', message: err.response?.data?.message || 'Failed to create payment', variant: 'error' }));
   };
 
-  if (loading) return <div className="text-zinc-400 p-8">Loading order...</div>;
-  if (!order) return <div className="text-red-400 p-8">Order not found.</div>;
+  const orderStatusClass = (s) => {
+    switch (s) {
+      case 'DELIVERED': return 'st-delivered';
+      case 'CONFIRMED': return 'st-confirmed';
+      case 'CANCELLED': return 'st-cancelled';
+      default: return 'st-pending';
+    }
+  };
+
+  const paymentStatusClass = (s) => {
+    switch (s) {
+      case 'PAID': return 'st-paid';
+      case 'FAILED': return 'st-failed';
+      case 'CANCELLED': return 'st-cancelled';
+      default: return 'st-pending';
+    }
+  };
+
+  if (loading) return <div className="xp-loading">Loading order...</div>;
+  if (!order) return <div className="xp-loading" style={{ color: '#cc0000' }}>Order not found.</div>;
+
+  const infoCell = { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 8px', fontSize: '11px' };
+  const infoLabel = { color: '#555' };
 
   return (
-    <div className="text-white max-w-4xl">
-      <Link to="/admin/orders" className="text-pink-500 hover:underline text-sm">&larr; Back to orders</Link>
-
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 space-y-4">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h1 className="text-xl font-bold">Order #{order.id}</h1>
-            <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <span className="text-zinc-500">Status:</span>{' '}
-                <span className={`font-medium ${
-                  order.order_status === 'DELIVERED' ? 'text-green-400' :
-                  order.order_status === 'CONFIRMED' ? 'text-blue-400' :
-                  order.order_status === 'CANCELLED' ? 'text-red-400' : 'text-amber-400'
-                }`}>{order.order_status}</span>
-              </div>
-              <div><span className="text-zinc-500">Source:</span> <span className="font-medium">{order.order_source}</span></div>
-              <div><span className="text-zinc-500">Date:</span> <span className="font-medium">{new Date(order.created_at).toLocaleString()}</span></div>
-              <div><span className="text-zinc-500">Delivery:</span> <span className="font-medium">{order.delivery_method}</span></div>
-            </div>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        {/* Order summary */}
+        <div className="xp-section">
+          <div className="xp-section-title">Order #{order.id}</div>
+          <div style={infoCell}>
+            <span style={infoLabel}>Status:</span><b className={orderStatusClass(order.order_status)}>{order.order_status}</b>
+            <span style={infoLabel}>Source:</span><b>{order.order_source}</b>
+            <span style={infoLabel}>Date:</span><b>{new Date(order.created_at).toLocaleString()}</b>
+            <span style={infoLabel}>Delivery:</span><b>{order.delivery_method}</b>
           </div>
+        </div>
 
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-semibold mb-3">Customer Info</h2>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div><span className="text-zinc-500">Name:</span> {order.customer_name}</div>
-              <div><span className="text-zinc-500">Email:</span> {order.customer_email}</div>
-              <div><span className="text-zinc-500">Phone:</span> {order.customer_number}</div>
-              <div><span className="text-zinc-500">Alt Phone:</span> {order.customer_second_num || '-'}</div>
-              <div className="col-span-2"><span className="text-zinc-500">Address:</span> {order.delivery_address}, {order.delegation}, {order.gouvernorat}</div>
-            </div>
+        {/* Customer info */}
+        <div className="xp-section">
+          <div className="xp-section-title">Customer Info</div>
+          <div style={infoCell}>
+            <span style={infoLabel}>Name:</span><span>{order.customer_name}</span>
+            <span style={infoLabel}>Email:</span><span>{order.customer_email}</span>
+            <span style={infoLabel}>Phone:</span><span>{order.customer_number}</span>
+            <span style={infoLabel}>Alt Phone:</span><span>{order.customer_second_num || '-'}</span>
+            <span style={infoLabel}>Address:</span><span>{order.delivery_address}, {order.delegation}, {order.gouvernorat}</span>
           </div>
+        </div>
 
-          {order.items && order.items.length > 0 && (
-            <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-              <h2 className="font-semibold mb-3">Items</h2>
-              <div className="space-y-2">
-                {order.items.map((item, i) => (
-                  <div key={i} className="flex items-center justify-between text-sm py-1 border-b border-zinc-800 last:border-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded bg-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
-                        {item.thumbnail ? (
-                          <img src={item.thumbnail} alt={item.pin_label} className="w-full h-full object-cover" />
-                        ) : '📌'}
-                      </div>
-                      <div>
-                        <p className="font-medium">{item.pin_label}</p>
-                        <p className="text-xs text-zinc-500">×{item.quantity} @ {Number(item.price_at_purchase).toFixed(2)} TND</p>
-                      </div>
-                    </div>
-                    <p className="font-medium">{(Number(item.price_at_purchase) * item.quantity).toFixed(2)} TND</p>
+        {/* Items */}
+        {order.items && order.items.length > 0 && (
+          <div className="xp-section">
+            <div className="xp-section-title">Items</div>
+            <div className="flex flex-col gap-1">
+              {order.items.map((item, i) => (
+                <div key={i} className="xp-list-item flex items-center gap-2">
+                  <div
+                    className="w-10 h-10 flex items-center justify-center overflow-hidden shrink-0"
+                    style={{ background: '#ffffff', border: '1px solid #7f9db9', fontSize: '16px' }}
+                  >
+                    {item.thumbnail ? (
+                      <img src={item.thumbnail} alt={item.pin_label} className="w-full h-full object-cover block" />
+                    ) : (
+                      <img src={pinIcon} alt={item.pin_label} className="w-5 h-5" />
+                    )}
                   </div>
-                ))}
+                  <div className="flex-1 min-w-0">
+                    <p className="m-0 font-medium" style={{ fontSize: '11px' }}>{item.pin_label}</p>
+                    <p className="m-0" style={{ fontSize: '10px', color: '#555' }}>
+                      ×{item.quantity} @ {Number(item.price_at_purchase).toFixed(2)} TND
+                    </p>
+                  </div>
+                  <p className="m-0 font-medium" style={{ fontSize: '11px' }}>
+                    {(Number(item.price_at_purchase) * item.quantity).toFixed(2)} TND
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div style={{ borderTop: '1px solid #aca899', marginTop: '6px', paddingTop: '4px', display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 'bold' }}>
+              <span>Total</span>
+              <span>{Number(order.total).toFixed(2)} TND</span>
+            </div>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="xp-section">
+          <div className="xp-section-title">Actions</div>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <button onClick={() => handleStatusChange('CONFIRMED')} disabled={order.order_status === 'CONFIRMED' || order.order_status === 'DELIVERED' || order.order_status === 'CANCELLED'} className="xp-btn">
+              Confirm Order
+            </button>
+            <button onClick={() => handleStatusChange('DELIVERED')} disabled={order.order_status === 'DELIVERED' || order.order_status === 'CANCELLED'} className="xp-btn">
+              Mark Delivered
+            </button>
+            <button onClick={() => handleStatusChange('CANCELLED')} disabled={order.order_status === 'CANCELLED' || order.order_status === 'DELIVERED'} className="xp-btn">
+              Cancel Order
+            </button>
+          </div>
+        </div>
+
+        {/* Payment */}
+        <div className="xp-section">
+          <div className="xp-section-title">Payment</div>
+          {payment ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 8px', fontSize: '11px' }}>
+              <span style={infoLabel}>Method:</span><span>{payment.payment_method}</span>
+              <span style={infoLabel}>Status:</span><b className={paymentStatusClass(payment.payment_status)}>{payment.payment_status}</b>
+              <span style={infoLabel}>Amount:</span><span>{Number(payment.amount).toFixed(2)} TND</span>
+              {payment.proof && (
+                <>
+                  <span style={infoLabel}>Proof:</span>
+                  <a href={payment.proof} target="_blank" rel="noopener noreferrer">View receipt</a>
+                </>
+              )}
+              {payment.payment_status === 'PENDING' && payment.payment_method !== 'KONNECT' && (
+                <div style={{ gridColumn: '1 / -1', marginTop: '4px' }}>
+                  <button onClick={handleApprovePayment} className="xp-btn">Approve Payment</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 6px' }}>No payment record.</p>
+              <div className="field-row-stacked" style={{ maxWidth: '14rem' }}>
+                <label>Method</label>
+                <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="xp-select">
+                  <option value="CASH">Cash</option>
+                  <option value="D17_MANUAL">D17</option>
+                </select>
               </div>
-              <div className="border-t border-zinc-800 mt-3 pt-3 flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span className="text-pink-400">{Number(order.total).toFixed(2)} TND</span>
+              <div style={{ marginTop: '6px' }}>
+                <button onClick={handleCreatePayment} className="xp-btn">Create Payment</button>
               </div>
             </div>
           )}
-        </div>
-
-        <div className="space-y-4">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-semibold mb-3">Actions</h2>
-            <div className="space-y-2">
-              <button onClick={() => handleStatusChange('CONFIRMED')} disabled={order.order_status === 'CONFIRMED' || order.order_status === 'DELIVERED' || order.order_status === 'CANCELLED'}
-                className="w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium hover:bg-blue-500 disabled:opacity-40">
-                Confirm Order
-              </button>
-              <button onClick={() => handleStatusChange('DELIVERED')} disabled={order.order_status === 'DELIVERED' || order.order_status === 'CANCELLED'}
-                className="w-full rounded bg-green-600 px-3 py-2 text-sm font-medium hover:bg-green-500 disabled:opacity-40">
-                Mark Delivered
-              </button>
-              <button onClick={() => handleStatusChange('CANCELLED')} disabled={order.order_status === 'CANCELLED' || order.order_status === 'DELIVERED'}
-                className="w-full rounded bg-red-600 px-3 py-2 text-sm font-medium hover:bg-red-500 disabled:opacity-40">
-                Cancel Order
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-semibold mb-3">Payment</h2>
-            {payment ? (
-              <div className="text-sm space-y-2">
-                <div><span className="text-zinc-500">Method:</span> {payment.payment_method}</div>
-                <div>
-                  <span className="text-zinc-500">Status:</span>{' '}
-                  <span className={`font-medium ${
-                    payment.payment_status === 'PAID' ? 'text-green-400' :
-                    payment.payment_status === 'FAILED' ? 'text-red-400' : 'text-amber-400'
-                  }`}>{payment.payment_status}</span>
-                </div>
-                <div><span className="text-zinc-500">Amount:</span> {Number(payment.amount).toFixed(2)} TND</div>
-                {payment.proof && (
-                  <div>
-                    <span className="text-zinc-500">Proof:</span>{' '}
-                    <a href={payment.proof} target="_blank" rel="noopener noreferrer" className="text-pink-400 hover:underline text-xs">View receipt</a>
-                  </div>
-                )}
-                {payment.payment_status === 'PENDING' && payment.payment_method !== 'KONNECT' && (
-                  <button onClick={handleApprovePayment}
-                    className="w-full rounded bg-green-600 px-3 py-2 text-sm font-medium hover:bg-green-500 mt-2">
-                    Approve Payment
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="text-sm space-y-3">
-                <p className="text-zinc-500">No payment record.</p>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Method</label>
-                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-white outline-none focus:border-pink-500">
-                    <option value="CASH">Cash</option>
-                    <option value="D17_MANUAL">D17</option>
-                  </select>
-                </div>
-                <button onClick={handleCreatePayment}
-                  className="w-full rounded bg-pink-600 px-3 py-2 text-sm font-medium hover:bg-pink-500">
-                  Create Payment
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

@@ -108,7 +108,7 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
     <>
       {/* NEW: auto-detect hint banner — hidden when the caller handles it via onAutoDetect */}
       {autoDetected && !onAutoDetect && (
-        <div className="flex items-center justify-between rounded border border-pink-500/30 bg-pink-500/10 px-3 py-2 text-xs text-pink-400">
+        <div className="flex items-center justify-between rounded border-[#0050ee]/30 bg-[#0050ee]/10 px-3 py-2 text-xs text-[#0050ee]">
           <span>📍 Location auto-detected from your address</span>
           <button
             type="button"
@@ -119,7 +119,7 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
               onChange('delegation', '');
               setAutoDetected(false);
             }}
-            className="ml-2 underline hover:text-pink-300"
+            className="ml-2 underline hover:text-[#0050ee]"
           >
             Clear
           </button>
@@ -130,7 +130,7 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
       <div ref={govRef} className="relative">
         <label className="block mb-1">
           Governorate
-          {autoDetected && <span className="ml-1 text-pink-500">✓</span>}
+          {autoDetected && <span className="ml-1 text-[#0050ee]">✓</span>}
         </label>
         {govOpen ? (
           <input type="text" value={govSearch} onChange={(e) => setGovSearch(e.target.value)} autoFocus
@@ -168,7 +168,7 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
       <div ref={delRef} className="relative">
         <label className="block mb-1">
           Delegation
-          {autoDetected && <span className="ml-1 text-pink-500">✓</span>}
+          {autoDetected && <span className="ml-1 text-[#0050ee]">✓</span>}
         </label>
         {!gouvernorat ? (
           <div className="loc-field loc-disabled w-full">

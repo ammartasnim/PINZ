@@ -29,6 +29,7 @@ const CreatePin = () => {
 
   const thumbRef = useRef(null);
   const imgRef = useRef(null);
+  const packRef = useRef(null);
 
   useEffect(() => {
     getAllPacks().then((res) => setPacks(res.data || [])).catch(() => {});
@@ -49,8 +50,6 @@ const CreatePin = () => {
       getTagsByPin(id).then((res) => setSelectedTags((res.data || []).map((t) => t.id))).catch(() => {});
     }
   }, [id, isEdit]);
-
-  const packRef = useRef(null);
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -165,117 +164,125 @@ const CreatePin = () => {
     }
   };
 
-  return (
-    <div className="text-white max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6">{isEdit ? 'Edit Pin' : 'Create Pin'}</h1>
+  const selectedPack = packs.find((p) => p.id === Number(form.pack_id));
 
-      <form onSubmit={handleSubmit} className="space-y-4" encType="multipart/form-data">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 space-y-3">
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Label *</label>
-            <input type="text" name="label" value={form.label} onChange={handleChange} required
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '0 0 6px' }}>
+        <h1 style={{ fontSize: '15px', fontWeight: 'bold' }}>{isEdit ? 'Edit Pin' : 'Create Pin'}</h1>
+      </div>
+
+      <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
+        <form onSubmit={handleSubmit} encType="multipart/form-data">
+          <div className="xp-section">
+            <div className="xp-section-title">Details</div>
+
+            <div className="field-row-stacked">
+              <label>Label *</label>
+              <input type="text" name="label" value={form.label} onChange={handleChange} required />
+            </div>
+
+            <div className="field-row-stacked">
+              <label>Price (TND) *</label>
+              <input type="number" name="price" value={form.price} onChange={handleChange} min="0" step="0.5" required />
+            </div>
+
+            <div className="field-row-stacked">
+              <label>Thumbnail {!isEdit && '*'}</label>
+              <input type="file" ref={thumbRef} accept="image/*" onChange={handleThumbnail} style={{ padding: '2px' }} />
+              {(thumbPreview || existingThumbnail) && (
+                <div style={{ marginTop: '4px' }}>
+                  <img src={thumbPreview || existingThumbnail} alt="thumb preview"
+                    style={{ width: '64px', height: '64px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                </div>
+              )}
+            </div>
+
+            <div className="field-row-stacked">
+              <label>Full Image {!isEdit && '*'}</label>
+              <input type="file" ref={imgRef} accept="image/*" onChange={handleImg} style={{ padding: '2px' }} />
+              {(imgPreview || existingImg) && (
+                <div style={{ marginTop: '4px' }}>
+                  <img src={imgPreview || existingImg} alt="full preview"
+                    style={{ width: '96px', height: '96px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                </div>
+              )}
+            </div>
+
+            <div className="field-row-stacked">
+              <label>Description</label>
+              <textarea name="description" value={form.description} onChange={handleChange} rows={3} />
+            </div>
+
+            <div className="field-row-stacked">
+              <label style={{ marginBottom: '2px', cursor: 'pointer' }}>
+                <input type="checkbox" name="is_public" checked={form.is_public} onChange={handleChange} id="is_public"
+                  style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                <span style={{ fontSize: '11px' }}>Public (visible in catalog)</span>
+              </label>
+            </div>
           </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Price (TND) *</label>
-            <input type="number" name="price" value={form.price} onChange={handleChange} min="0" step="0.5" required
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Thumbnail {!isEdit && '*'} </label>
-            <input type="file" ref={thumbRef} accept="image/*" onChange={handleThumbnail}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 file:mr-3 file:rounded file:border-0 file:bg-pink-600 file:px-3 file:py-1 file:text-xs file:text-white" />
-            {(thumbPreview || existingThumbnail) && (
-              <div className="mt-2">
-                <p className="text-xs text-zinc-500 mb-1">Preview:</p>
-                <img src={thumbPreview || existingThumbnail} alt="thumb preview" className="w-20 h-20 rounded object-cover border border-zinc-700" />
-              </div>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Full Image {!isEdit && '*'} </label>
-            <input type="file" ref={imgRef} accept="image/*" onChange={handleImg}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 file:mr-3 file:rounded file:border-0 file:bg-pink-600 file:px-3 file:py-1 file:text-xs file:text-white" />
-            {(imgPreview || existingImg) && (
-              <div className="mt-2">
-                <p className="text-xs text-zinc-500 mb-1">Preview:</p>
-                <img src={imgPreview || existingImg} alt="full preview" className="w-32 h-32 rounded object-cover border border-zinc-700" />
-              </div>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Description</label>
-            <textarea name="description" value={form.description} onChange={handleChange} rows={3}
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500 resize-y" />
-          </div>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" name="is_public" checked={form.is_public} onChange={handleChange} id="is_public"
-              className="rounded border-zinc-700 bg-zinc-950 text-pink-600 focus:ring-pink-500" />
-            <label htmlFor="is_public" className="text-sm">Public (visible in catalog)</label>
-          </div>
-          <div ref={packRef} className="relative">
-            <label className="block text-sm text-zinc-400 mb-1">Pack</label>
-            <input type="text" value={packSearch} onChange={(e) => { setPackSearch(e.target.value); setPackOpen(true); }}
-              onFocus={() => setPackOpen(true)} placeholder="Search packs..."
-              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-pink-500" />
-            {form.pack_id && !packOpen && (
-              <div className="absolute right-2 top-[34px] text-xs text-zinc-400 pointer-events-none">
-                {packs.find((p) => p.id === Number(form.pack_id))?.name || ''}
-              </div>
-            )}
-            {packOpen && (
-              <div className="absolute z-20 w-full mt-1 rounded border border-zinc-700 bg-zinc-950 max-h-40 overflow-y-auto">
-                <button type="button" onClick={() => { setForm({ ...form, pack_id: '' }); setPackSearch(''); setPackOpen(false); }}
-                  className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${!form.pack_id ? 'text-pink-400' : 'text-zinc-400'}`}>
-                  No pack
+
+          <div className="xp-section">
+            <div className="xp-section-title">Pack &amp; Tags</div>
+
+            <div className="field-row-stacked">
+              <label>Pack</label>
+              <div ref={packRef} style={{ position: 'relative' }}>
+                <button type="button" className={`loc-field ${form.pack_id ? '' : 'loc-disabled'}`}
+                  onClick={() => setPackOpen(!packOpen)}>
+                  {selectedPack?.name || 'No pack'}
                 </button>
-                {packs.filter((p) => !packSearch || p.name.toLowerCase().includes(packSearch.toLowerCase())).map((p) => (
-                  <button key={p.id} type="button" onClick={() => { setForm({ ...form, pack_id: String(p.id) }); setPackSearch(p.name); setPackOpen(false); }}
-                    className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${Number(form.pack_id) === p.id ? 'text-pink-400' : 'text-white'}`}>
-                    {p.name}
+                {packOpen && (
+                  <div className="loc-menu" style={{ position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, marginTop: '2px' }}>
+                    <input type="text" value={packSearch} onChange={(e) => setPackSearch(e.target.value)}
+                      placeholder="Search packs..." style={{ width: '100%', marginBottom: '2px', boxSizing: 'border-box' }} />
+                    <button type="button" onClick={() => { setForm({ ...form, pack_id: '' }); setPackSearch(''); setPackOpen(false); }}
+                      className={`loc-item ${!form.pack_id ? 'loc-item-selected' : ''}`}>
+                      No pack
+                    </button>
+                    {packs.filter((p) => !packSearch || p.name.toLowerCase().includes(packSearch.toLowerCase())).map((p) => (
+                      <button key={p.id} type="button"
+                        onClick={() => { setForm({ ...form, pack_id: String(p.id) }); setPackSearch(''); setPackOpen(false); }}
+                        className={`loc-item ${Number(form.pack_id) === p.id ? 'loc-item-selected' : ''}`}>
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="field-row-stacked">
+              <label>Tags</label>
+              <div style={{ display: 'flex', gap: '4px', marginBottom: '4px' }}>
+                <input type="text" value={tagSearch} onChange={(e) => setTagSearch(e.target.value)}
+                  placeholder="Search tags..." style={{ flex: 1, minWidth: 0 }} />
+                {tagSearch.trim() && !tags.some((t) => t.name.toLowerCase() === tagSearch.trim().toLowerCase()) && (
+                  <button type="button" onClick={handleCreateTag} disabled={creatingTag} className="xp-btn">
+                    {creatingTag ? '...' : '+ Create'}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap" style={{ gap: '4px', maxHeight: '10rem', overflowY: 'auto', paddingTop: '2px' }}>
+                {tags.filter((t) => !tagSearch || t.name.toLowerCase().includes(tagSearch.toLowerCase())).map((tag) => (
+                  <button key={tag.id} type="button" onClick={() => toggleTag(tag.id)}
+                    className={`xp-chip ${selectedTags.includes(tag.id) ? 'xp-chip-selected' : ''}`}>
+                    {tag.name}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm text-zinc-400 mb-1">Tags</label>
-            <div className="flex gap-2 mb-2">
-              <input type="text" value={tagSearch} onChange={(e) => setTagSearch(e.target.value)} placeholder="Search tags..."
-                className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white outline-none focus:border-pink-500 placeholder-zinc-600" />
-              {tagSearch.trim() && !tags.some((t) => t.name.toLowerCase() === tagSearch.trim().toLowerCase()) && (
-                <button type="button" onClick={handleCreateTag} disabled={creatingTag}
-                  className="rounded bg-pink-600 px-3 py-1.5 text-xs font-medium whitespace-nowrap hover:bg-pink-500 disabled:opacity-50">
-                  {creatingTag ? '...' : '+ Create'}
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
-              {tags.filter((t) => !tagSearch || t.name.toLowerCase().includes(tagSearch.toLowerCase())).map((tag) => (
-                <button key={tag.id} type="button" onClick={() => toggleTag(tag.id)}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                    selectedTags.includes(tag.id)
-                      ? 'bg-pink-600 text-white'
-                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-                  }`}>
-                  {tag.name}
-                </button>
-              ))}
             </div>
           </div>
-        </div>
 
-        <div className="flex gap-3">
-          <button type="submit" disabled={submitting}
-            className="flex-1 rounded bg-pink-600 py-3 font-medium text-white hover:bg-pink-500 disabled:opacity-50">
-            {submitting ? 'Saving...' : (isEdit ? 'Update Pin' : 'Create Pin')}
-          </button>
-          <button type="button" onClick={() => navigate('/admin/pins')}
-            className="rounded border border-zinc-700 bg-zinc-900 px-6 py-3 font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white">
-            Cancel
-          </button>
-        </div>
-      </form>
+          <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+            <button type="submit" disabled={submitting} className="xp-btn">
+              {submitting ? 'Saving...' : (isEdit ? 'Update Pin' : 'Create Pin')}
+            </button>
+            <button type="button" onClick={() => navigate('/admin/pins')} className="xp-btn">Cancel</button>
+          </div>
+        </form>
+      </div>
 
       {toast && (
         <XPToast
