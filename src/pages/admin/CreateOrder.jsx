@@ -14,8 +14,8 @@ const CreateOrder = () => {
     customerName: '',
     customerNumber: '',
     customerSecondNum: '',
-    deliveryMethod: 'PERSONAL_DELIVERY',
-    shippingFee: '0',
+    deliveryMethod: 'HAND_TO_HAND',
+    shippingFee: '3',
     deliveryAddress: '',
     gouvernorat: '',
     delegation: '',
@@ -47,7 +47,15 @@ const CreateOrder = () => {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [pinDropdownOpen]);
 
-  const handleChange = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name === 'deliveryMethod') {
+      const feeByMethod = { HAND_TO_HAND: '3', RAPID_POSTE: '5', DELIVERY_SERVICE: '8' };
+      setForm((prev) => ({ ...prev, deliveryMethod: value, shippingFee: feeByMethod[value] || prev.shippingFee }));
+    } else {
+      setForm((prev) => ({ ...prev, [name]: value }));
+    }
+  };
 
   const addItem = () => {
     setOrderItems([...orderItems, { type: 'existing', pinId: '', quantity: 1, label: '', price: '3', file: null, preview: '', pinSearch: '' }]);
@@ -80,8 +88,13 @@ const CreateOrder = () => {
     e.preventDefault();
     setToast(null);
 
-    if (!form.customerName || !form.customerNumber || !form.deliveryAddress || !form.gouvernorat || !form.delegation) {
+    if (!form.customerName || !form.customerNumber) {
       setToast({ title: 'Error', message: 'Please fill in all required customer fields.', variant: 'error' });
+      return;
+    }
+
+    if (form.deliveryMethod !== 'HAND_TO_HAND' && (!form.deliveryAddress || !form.gouvernorat || !form.delegation)) {
+      setToast({ title: 'Error', message: 'Please fill in the delivery address and location.', variant: 'error' });
       return;
     }
 
@@ -103,8 +116,10 @@ const CreateOrder = () => {
       formData.append('deliveryMethod', form.deliveryMethod);
       formData.append('shippingFee', parseFloat(form.shippingFee) || 0);
       formData.append('deliveryAddress', form.deliveryAddress);
-      formData.append('gouvernorat', form.gouvernorat);
-      formData.append('delegation', form.delegation);
+      if (form.deliveryMethod !== 'HAND_TO_HAND') {
+        formData.append('gouvernorat', form.gouvernorat);
+        formData.append('delegation', form.delegation);
+      }
 
       const itemsPayload = validItems.map((item, idx) => {
         if (item.type === 'existing') {
@@ -171,21 +186,38 @@ const CreateOrder = () => {
           <div className="xp-section">
             <div className="xp-section-title">Delivery Details</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <LocationSelector
-                gouvernorat={form.gouvernorat}
-                delegation={form.delegation}
-                address={form.deliveryAddress}
-                onChange={(field, value) => handleChange({ target: { name: field, value } })}
-                onAutoDetect={() => {}}
-              />
-              <div className="field-row-stacked" style={{ gridColumn: '1 / -1' }}>
-                <label>Delivery Address *</label>
-                <textarea name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2} />
-              </div>
+              {form.deliveryMethod === 'HAND_TO_HAND' ? (
+                <div className="field-row-stacked" style={{ gridColumn: '1 / -1' }}>
+                  <label>Proposed Meetup Time & Location</label>
+                  <input
+                    type="text"
+                    name="deliveryAddress"
+                    value={form.deliveryAddress}
+                    onChange={handleChange}
+                    placeholder="e.g. Saturday 3pm in front of the Saïda Beach gate"
+                  />
+                </div>
+              ) : (
+                <>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <LocationSelector
+                      gouvernorat={form.gouvernorat}
+                      delegation={form.delegation}
+                      address={form.deliveryAddress}
+                      onChange={(field, value) => handleChange({ target: { name: field, value } })}
+                      onAutoDetect={() => {}}
+                    />
+                  </div>
+                  <div className="field-row-stacked" style={{ gridColumn: '1 / -1' }}>
+                    <label>Delivery Address *</label>
+                    <textarea name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2} />
+                  </div>
+                </>
+              )}
               <div className="field-row-stacked">
                 <label>Delivery Method</label>
                 <select name="deliveryMethod" value={form.deliveryMethod} onChange={handleChange}>
-                  <option value="PERSONAL_DELIVERY">Personal Delivery</option>
+                  <option value="HAND_TO_HAND">Hand to Hand</option>
                   <option value="DELIVERY_SERVICE">Delivery Service</option>
                   <option value="RAPID_POSTE">Rapid Poste</option>
                 </select>

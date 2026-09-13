@@ -47,7 +47,7 @@ export const CartProvider = ({ children }) => {
     loadBackendCart();
   }, [user]);
 
-  const addToCart = async (item, quantity = 1) => {
+  const addToCart = async (item, quantity = 1, options = {}) => {
     const pinId = typeof item === 'object' ? item.id : item;
     const label = typeof item === 'object' && item.label ? item.label : `Pin #${pinId}`;
     const notify = (success, message) =>
@@ -76,18 +76,18 @@ export const CartProvider = ({ children }) => {
       }
       localStorage.setItem(LS_KEY, JSON.stringify(stored));
       setCartItems(stored);
-      notify(true);
+      if (!options.silent) notify(true);
       return { success: true };
     }
 
     try {
       await cartApi.addItemToCart(pinId, quantity);
       await refreshCart();
-      notify(true);
+      if (!options.silent) notify(true);
       return { success: true };
     } catch (error) {
       const message = error.response?.data?.message || 'Failed to add item.';
-      notify(false, message);
+      if (!options.silent) notify(false, message);
       return { success: false, message };
     }
   };
@@ -175,6 +175,8 @@ export const CartProvider = ({ children }) => {
         cartCount,
         cartTotal,
         addToCart,
+        showCartToast: (title, message, variant = 'success') =>
+          setCartToast({ title, message, variant }),
         updateQuantity,
         removeFromCart,
         clearCart,

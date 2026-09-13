@@ -1,7 +1,7 @@
 import API from './axios';
 
-// Protected: Initiate a payment session (Konnect or D17)
-// Creates a pending payment record and starts the gateway session if using Konnect
+// Protected: Initiate a payment record (CASH / D17)
+// Creates a pending payment record for an order
 export const initiatePayment = async (orderId, amount, method) => {
   const response = await API.post('/payments', { orderId, amount, method });
   return response.data; // Shape: { status: 'success', data: payment, payUrl?: '...' }

@@ -6,18 +6,20 @@ import myComputer from '../assets/My Computer.png';
 import heartsImg from '../assets/Internet Hearts.png';
 import oeInbox from '../assets/OE Inbox.png';
 import cartImg from '../assets/cart.png';
+import windowsJournal from '../assets/Windows Journal.png';
 
 const SidebarIcons = () => {
   const { user } = useAuth();
   const icons = [
-    { src: indexingService, label: 'Catalog', to: '/catalog' },
     { src: information, label: 'About', to: '/about' },
     { src: oeInbox, label: 'Contact', to: '/contact' },
+    { src: indexingService, label: 'Catalog', to: '/catalog' },
     { src: cartImg, label: 'Cart', to: '/cart' },
     ...(user
       ? [
           { src: myComputer, label: 'Profile', to: '/profile' },
           { src: heartsImg, label: 'Wishlist', to: '/favorites' },
+          { src: windowsJournal, label: 'Orders', to: '/orders' },
         ]
       : []),
   ];

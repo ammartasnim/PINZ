@@ -421,7 +421,7 @@ const AdminLayout = () => {
               <div className="title-bar-controls">
                 <button aria-label="Minimize" onClick={() => navigate('/home')} />
                 <button aria-label="Maximize" />
-                <button aria-label="Close" onClick={() => navigate('/home')} />
+                <button aria-label="Close" data-window-close onClick={() => navigate('/home')} />
               </div>
             </div>
 
@@ -459,7 +459,7 @@ const AdminLayout = () => {
               <div className="title-bar-controls">
                 <button aria-label="Minimize" onClick={() => navigate(backTo)} />
                 <button aria-label="Maximize" />
-                <button aria-label="Close" onClick={() => navigate(backTo)} />
+                <button aria-label="Close" data-window-close onClick={() => navigate(backTo)} />
               </div>
             </div>
 

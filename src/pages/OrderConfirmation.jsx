@@ -1,10 +1,11 @@
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import successIcon from '../assets/Success.png';
+import { goBackSafe } from '../utils/navigation';
 
 const OrderConfirmation = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { order, payment, redirectUrl, paymentInstructions, paymentMethod } = state || {};
+  const { order, payment, paymentInstructions, paymentMethod } = state || {};
 
   if (!order) {
     return (
@@ -85,15 +86,14 @@ const OrderConfirmation = () => {
               <img src={successIcon} alt="" className="h-4 w-4" /> Order Confirmation
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate(-1)} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate(-1)} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 
           <div className="window-body">
             <div style={{ textAlign: 'center' }}>
-              <div className="text-3xl mb-2">🎉</div>
               <h1
                 className="text-base font-bold m-0"
                 style={{ color: '#000000' }}
@@ -112,27 +112,15 @@ const OrderConfirmation = () => {
               <p className="m-0 text-xs mt-1" style={{ color: '#000000' }}>
                 Payment: <span>{paymentMethod}</span>
               </p>
+              {order.delivery_method === 'HAND_TO_HAND' && (
+                <p className="m-0 text-xs mt-1" style={{ color: '#000000' }}>
+                  Meetup: <span className="font-bold">{order.delivery_address}</span>
+                </p>
+              )}
               <p className="m-0 text-xs mt-1" style={{ color: '#000000' }}>
                 Status: <span className="font-bold" style={{ color: '#b45309' }}>{order.order_status}</span>
               </p>
             </div>
-
-            {paymentMethod === 'KONNECT' && redirectUrl && (
-              <div className="xp-info-box" style={{ textAlign: 'center' }}>
-                <p className="m-0 text-xs mb-3" style={{ color: '#000000' }}>
-                  Redirecting you to Konnect to complete payment.
-                </p>
-                <a
-                  href={redirectUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="xp-button"
-                  style={{ backgroundColor: '#cdd7e6' }}
-                >
-                  Pay with Konnect
-                </a>
-              </div>
-            )}
 
             {paymentMethod === 'D17_MANUAL' && (
               <div className="xp-info-box">

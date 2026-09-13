@@ -1,7 +1,14 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useAudio } from '../context/AudioContext';
 
 export const XPToast = ({ title = "Notification", message, onClose, duration = 4000, variant = 'success' }) => {
   const isError = variant === 'error';
+  const { play } = useAudio();
+
+  useEffect(() => {
+    play('notify');
+  }, [play]);
 
   useEffect(() => {
     if (duration) {
@@ -12,7 +19,7 @@ export const XPToast = ({ title = "Notification", message, onClose, duration = 4
     }
   }, [duration, onClose]);
 
-  return (
+  return createPortal(
     <div className="xp-scope fixed bottom-10 right-2 z-50">
       <div
         className={`relative w-80 rounded-sm p-3 shadow-md text-black ${
@@ -52,7 +59,8 @@ export const XPToast = ({ title = "Notification", message, onClose, duration = 4
           }`}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

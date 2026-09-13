@@ -8,7 +8,9 @@ const AdminPacks = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', description: '', cover_img: '' });
+  const [form, setForm] = useState({ name: '', description: '', coverImg: '' });
+  const [coverFile, setCoverFile] = useState(null);
+  const [coverPreview, setCoverPreview] = useState('');
   const [viewPack, setViewPack] = useState(null);
   const [packPins, setPackPins] = useState([]);
   const [pinsLoading, setPinsLoading] = useState(false);
@@ -29,25 +31,46 @@ const AdminPacks = () => {
   useEffect(() => { fetchPacks(); }, []);
 
   const resetForm = () => {
-    setForm({ name: '', description: '', cover_img: '' });
+    setForm({ name: '', description: '', coverImg: '' });
+    setCoverFile(null);
+    setCoverPreview('');
     setEditing(null);
     setShowForm(false);
   };
 
   const handleEdit = (pack) => {
-    setForm({ name: pack.name, description: pack.description || '', cover_img: pack.cover_img || '' });
+    setForm({ name: pack.name, description: pack.description || '', coverImg: pack.coverImg || '' });
+    setCoverFile(null);
+    setCoverPreview('');
     setEditing(pack.id);
     setShowForm(true);
+  };
+
+  const handleCover = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setCoverFile(file);
+      setCoverPreview(URL.createObjectURL(file));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name) return;
     try {
+      const formData = new FormData();
+      formData.append('name', form.name);
+      formData.append('description', form.description || '');
+      if (coverFile) {
+        formData.append('coverImg', coverFile);
+      } else if (editing) {
+        formData.append('coverImg', form.coverImg || '');
+      }
+
       if (editing) {
-        await updatePack(editing, form);
+        await updatePack(editing, formData);
       } else {
-        await createPack(form);
+        await createPack(formData);
       }
       resetForm();
       fetchPacks();
@@ -149,8 +172,14 @@ const AdminPacks = () => {
               <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
             </div>
             <div className="field-row-stacked" style={{ marginBottom: '8px' }}>
-              <label>Cover Image URL</label>
-              <input type="text" value={form.cover_img} onChange={(e) => setForm({ ...form, cover_img: e.target.value })} />
+              <label>Cover Image</label>
+              <input type="file" accept="image/*" onChange={handleCover} style={{ padding: '2px' }} />
+              {(coverPreview || form.coverImg) && (
+                <div style={{ marginTop: '4px' }}>
+                  <img src={coverPreview || form.coverImg} alt="cover preview"
+                    style={{ width: '64px', height: '64px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               <button type="submit" className="xp-btn">{editing ? 'Update' : 'Create'}</button>
@@ -168,10 +197,13 @@ const AdminPacks = () => {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
             {packs.map((pack) => (
               <div key={pack.id} className="xp-card">
-                {pack.cover_img && (
-                  <img src={pack.cover_img} alt={pack.name} style={{ width: '100%', height: '96px', objectFit: 'cover', display: 'block', marginBottom: '6px', border: '1px solid #aca899' }} />
-                )}
-                <div className="font-medium" style={{ fontSize: '11px' }}>{pack.name}</div>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px' }}>
+                  <div className="font-medium" style={{ fontSize: '11px' }}>{pack.name}</div>
+                  {pack.coverImg && (
+                    <img src={pack.coverImg} alt={pack.name}
+                      style={{ width: '40px', height: '40px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                  )}
+                </div>
                 {pack.description && (
                   <p style={{ fontSize: '10px', color: '#555', margin: '2px 0 0' }}>{pack.description}</p>
                 )}

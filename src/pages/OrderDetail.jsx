@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import * as orderApi from '../api/orderApi';
+import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
 import ordersIcon from '../assets/My Computer.png';
 import pinIcon from '../assets/pin icon.png';
@@ -105,9 +106,9 @@ const OrderDetail = () => {
               Order Details
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate('/orders')} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate('/orders')} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 

@@ -30,6 +30,13 @@ export const createPin = async (pinData) => {
   return response.data; // Shape: { status: 'success', data: { id, label, ... } }
 };
 
+// Public: Upload one or more images to create custom pins
+// Each image becomes a "Custom Pin {id}" at the standard unit price.
+export const createCustomPins = async (formData) => {
+  const response = await API.post('/pins/custom', formData);
+  return response.data; // Shape: { status: 'success', data: [ { id, label, ... }, ... ] }
+};
+
 // Admin Protected: Update an existing pin's details
 // Error 404: Pin not found
 export const updatePin = async (pinId, pinData) => {

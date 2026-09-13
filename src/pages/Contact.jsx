@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as contactApi from '../api/contactApi';
 import contactIcon from '../assets/OE Inbox.png';
 import { useNavigate } from 'react-router-dom';
+import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
 
 const Contact = () => {
@@ -59,9 +60,9 @@ const Contact = () => {
               Contact
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate(-1)} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate(-1)} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 

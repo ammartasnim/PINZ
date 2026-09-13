@@ -31,6 +31,7 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
   const delListRef = useRef(null);
   const debounceRef = useRef(null);
   const userInteractedRef = useRef(false);
+  const lastHandledAddressRef = useRef('');
 
   const filteredGovs = governorates.filter((g) =>
     !govSearch || g.toLowerCase().includes(govSearch.toLowerCase())
@@ -86,7 +87,13 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
   useEffect(() => {
     if (!showAutoDetect || !address) return;
 
+    // Re-renders with the same address (a dropdown pick firing the parent's
+    // onChange) are no-ops — never re-detect the same address, so any manual
+    // selection the user made sticks instead of being undone.
+    if (address === lastHandledAddressRef.current) return;
+    lastHandledAddressRef.current = address;
     userInteractedRef.current = false;
+
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       if (userInteractedRef.current) return;
@@ -164,10 +171,10 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
         document.body
       )}
 
-      {/* Delegation dropdown — XP styled by the scoped xp.css rules */}
+      {/* City dropdown — XP styled by the scoped xp.css rules */}
       <div ref={delRef} className="relative">
         <label className="block mb-1">
-          Delegation
+          City
           {autoDetected && <span className="ml-1 text-[#0050ee]">✓</span>}
         </label>
         {!gouvernorat ? (
@@ -176,11 +183,11 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
           </div>
         ) : delOpen ? (
           <input type="text" value={delSearch} onChange={(e) => setDelSearch(e.target.value)} autoFocus
-            placeholder="Search delegations..." className="loc-field w-full" />
+            placeholder="Search cities..." className="loc-field w-full" />
         ) : (
           <button type="button" onClick={() => setDelOpen(true)}
             className="loc-field w-full text-left">
-            {delegation || 'Select delegation...'}
+            {delegation || 'Select city...'}
           </button>
         )}
       </div>

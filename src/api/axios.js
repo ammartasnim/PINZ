@@ -36,6 +36,7 @@ API.interceptors.response.use(
     // and never try to refresh the refresh-call itself.
     if (
       error.response?.status === 401 &&
+      originalRequest?.url &&
       !originalRequest._retry &&
       !originalRequest.url.includes('/users/refresh') &&
       !originalRequest.url.includes('/users/login')

@@ -108,7 +108,7 @@ const AdminPayments = () => {
                     )}
                   </td>
                   <td>
-                    {p.payment_status === 'PENDING' && p.payment_method !== 'KONNECT' && (
+                    {p.payment_status === 'PENDING' && (
                       <button onClick={() => handleApprove(p.order_id)} className="xp-btn-sm">Approve</button>
                     )}
                     {p.payment_status === 'PAID' && (

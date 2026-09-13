@@ -14,11 +14,16 @@ const AdminPins = () => {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [publicFilter, setPublicFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [searchDraft, setSearchDraft] = useState('');
 
-  const fetchPins = (p, isPublic) => {
+  const applySearch = () => { setSearch(searchDraft.trim()); setPage(1); };
+
+  const fetchPins = (p, isPublic, q) => {
     setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (isPublic !== '') params.is_public = isPublic;
+    if (q) params.search = q;
     getAllPinsAdmin(params)
       .then((res) => {
         setPins(res.data || []);
@@ -29,12 +34,12 @@ const AdminPins = () => {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchPins(page, publicFilter); }, [page, publicFilter]);
+  useEffect(() => { fetchPins(page, publicFilter, search); }, [page, publicFilter, search]);
 
   const handleDelete = (pinId, label) => {
     if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
     deletePin(pinId)
-      .then(() => fetchPins(page, publicFilter))
+      .then(() => fetchPins(page, publicFilter, search))
       .catch(() => {});
   };
 
@@ -49,6 +54,15 @@ const AdminPins = () => {
           <option value="true">Public</option>
           <option value="false">Custom</option>
         </select>
+        <input
+          type="text"
+          value={searchDraft}
+          onChange={(e) => setSearchDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+          placeholder="Search by label or pack..."
+          style={{ padding: '2px 4px', fontSize: '11px', width: '16rem' }}
+        />
+        <button onClick={applySearch} className="xp-btn-sm" type="button">Search</button>
         <span style={{ fontSize: '11px', color: '#444' }}>{total} pins</span>
         <div style={{ marginLeft: 'auto' }}>
           <Link to="/admin/pins/create" className="xp-btn-sm">+ New Pin</Link>

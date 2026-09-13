@@ -1,5 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
 import { AuthProvider } from './context/AuthContext';
+import { AudioProvider, useAudio } from './context/AudioContext';
 import { CartProvider } from './context/CartContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -7,19 +9,25 @@ import Navbar from './components/Navbar';
 import SidebarIcons from './components/SidebarIcons';
 import AdminLayout from './components/admin/AdminLayout';
 import Landing from './pages/Landing';
+import OAuthCallback from './pages/OAuthCallback';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
+import CustomPin from './pages/CustomPin';
 import PinDetails from './pages/PinDetails';
 import Contact from './pages/Contact';
 import About from './pages/About';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPasswordLink';
 import Favorites from './pages/Favorites';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import OrderConfirmation from './pages/OrderConfirmation';
 import MyOrders from './pages/MyOrders';
 import OrderDetail from './pages/OrderDetail';
+import Notifications from './pages/Notifications';
+import NotificationPreferences from './pages/NotificationPreferences';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 import Dashboard from './pages/admin/Dashboard';
@@ -44,17 +52,34 @@ const MainLayout = () => (
   </div>
 );
 
+const StartupChime = () => {
+  const { play } = useAudio();
+  const playedRef = useRef(false);
+
+  useEffect(() => {
+    if (playedRef.current) return;
+    playedRef.current = true;
+    play('startup');
+  }, [play]);
+
+  return null;
+};
+
 function App() {
   return (
     <AuthProvider>
+      <AudioProvider>
+      <StartupChime />
       <NotificationProvider>
         <CartProvider>
           <Router>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/oauth/callback" element={<OAuthCallback />} />
               <Route element={<MainLayout />}>
                 <Route path="/home" element={<Home />} />
                 <Route path="/catalog" element={<Catalog />} />
+                <Route path="/custom-pin" element={<CustomPin />} />
                 <Route path="/pins/:id" element={<PinDetails />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/about" element={<About />} />
@@ -63,9 +88,14 @@ function App() {
                 <Route path="/order-confirmation" element={<OrderConfirmation />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/reset-password/:token" element={<ResetPassword />} />
 
                 <Route element={<ProtectedRoute allowedRoles={['CLIENT', 'ADMIN']} />}>
                   <Route path="/favorites" element={<Favorites />} />
+                  <Route path="/notifications" element={<Notifications />} />
+                  <Route path="/notifications/preferences" element={<NotificationPreferences />} />
                   <Route path="/orders" element={<MyOrders />} />
                   <Route path="/orders/:id" element={<OrderDetail />} />
                   <Route path="/profile" element={<Profile />} />
@@ -94,6 +124,7 @@ function App() {
           </Router>
         </CartProvider>
       </NotificationProvider>
+      </AudioProvider>
     </AuthProvider>
   );
 }

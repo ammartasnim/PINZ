@@ -102,7 +102,16 @@ const AdminOrderDetail = () => {
             <span style={infoLabel}>Email:</span><span>{order.customer_email}</span>
             <span style={infoLabel}>Phone:</span><span>{order.customer_number}</span>
             <span style={infoLabel}>Alt Phone:</span><span>{order.customer_second_num || '-'}</span>
-            <span style={infoLabel}>Address:</span><span>{order.delivery_address}, {order.delegation}, {order.gouvernorat}</span>
+            {order.delivery_method === 'HAND_TO_HAND' ? (
+              <span style={infoLabel}>Meetup:</span>
+            ) : (
+              <span style={infoLabel}>Address:</span>
+            )}
+            <span>
+              {order.delivery_method === 'HAND_TO_HAND'
+                ? order.delivery_address || '—'
+                : `${order.delivery_address}, ${order.delegation}, ${order.gouvernorat}`}
+            </span>
           </div>
         </div>
 
@@ -172,7 +181,7 @@ const AdminOrderDetail = () => {
                   <a href={payment.proof} target="_blank" rel="noopener noreferrer">View receipt</a>
                 </>
               )}
-              {payment.payment_status === 'PENDING' && payment.payment_method !== 'KONNECT' && (
+              {payment.payment_status === 'PENDING' && (
                 <div style={{ gridColumn: '1 / -1', marginTop: '4px' }}>
                   <button onClick={handleApprovePayment} className="xp-btn">Approve Payment</button>
                 </div>

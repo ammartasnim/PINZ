@@ -168,10 +168,6 @@ const CreatePin = () => {
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '0 0 6px' }}>
-        <h1 style={{ fontSize: '15px', fontWeight: 'bold' }}>{isEdit ? 'Edit Pin' : 'Create Pin'}</h1>
-      </div>
-
       <div className="xp-viewport" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px' }}>
         <form onSubmit={handleSubmit} encType="multipart/form-data">
           <div className="xp-section">
@@ -214,12 +210,9 @@ const CreatePin = () => {
               <textarea name="description" value={form.description} onChange={handleChange} rows={3} />
             </div>
 
-            <div className="field-row-stacked">
-              <label style={{ marginBottom: '2px', cursor: 'pointer' }}>
-                <input type="checkbox" name="is_public" checked={form.is_public} onChange={handleChange} id="is_public"
-                  style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                <span style={{ fontSize: '11px' }}>Public (visible in catalog)</span>
-              </label>
+            <div className="field-row-stacked" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <input type="checkbox" name="is_public" checked={form.is_public} onChange={handleChange} id="is_public" />
+              <label htmlFor="is_public" style={{ fontSize: '11px', margin: 0, cursor: 'pointer' }}>Public (visible in catalog)</label>
             </div>
           </div>
 

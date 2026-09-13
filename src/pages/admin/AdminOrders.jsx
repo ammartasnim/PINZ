@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import * as orderApi from '../../api/orderApi';
 import Pagination from '../../components/Pagination';
+import XPToast from '../../components/XPToast';
 
 const LIMIT = 20;
 
@@ -13,6 +14,7 @@ const AdminOrders = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
+  const [toast, setToast] = useState(null);
 
   const fetchOrders = (p, status, source) => {
     setLoading(true);
@@ -33,8 +35,20 @@ const AdminOrders = () => {
 
   const handleStatusChange = (orderId, newStatus) => {
     orderApi.updateOrderStatus(orderId, newStatus)
-      .then(() => fetchOrders(page, statusFilter, sourceFilter))
-      .catch(() => {});
+      .then(() => {
+        fetchOrders(page, statusFilter, sourceFilter);
+        setToast({
+          title: 'Status Updated',
+          message: `Order #${orderId} is now ${newStatus.replace(/_/g, ' ').toLowerCase()}.`,
+        });
+      })
+      .catch((err) => {
+        setToast({
+          title: 'Error',
+          message: err.response?.data?.message || 'Failed to update order status.',
+          variant: 'error',
+        });
+      });
   };
 
   const handleFilterChange = (setter, value) => {
@@ -152,6 +166,15 @@ const AdminOrders = () => {
       </div>
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
+      {toast && (
+        <XPToast
+          title={toast.title}
+          message={toast.message}
+          variant={toast.variant}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

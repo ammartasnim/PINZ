@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PinCard from '../components/PinCard';
 import * as pinApi from '../api/pinApi';
+import { goBackSafe } from '../utils/navigation';
 import { useCart } from '../context/CartContext';
 import XPToast from '../components/XPToast';
 import favIcon from '../assets/Internet Hearts.png';
@@ -143,9 +144,9 @@ const Favorites = () => {
               My Wishlist
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate(-1)} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate(-1)} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 

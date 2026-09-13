@@ -1,6 +1,22 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useAudio } from '../context/AudioContext';
 
-const NotFound = () => (
+const NotFound = () => {
+  const navigate = useNavigate();
+  const { play } = useAudio();
+
+  useEffect(() => {
+    play('error');
+  }, [play]);
+
+  useEffect(() => {
+    const handleKeyDown = () => navigate('/home');
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
+  return (
   <div className="flex flex-col min-h-screen select-none font-bsod" style={{ backgroundColor: '#001aff' }}>
     <div className="pt-12 px-14">
       <h1 
@@ -38,6 +54,7 @@ const NotFound = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default NotFound;

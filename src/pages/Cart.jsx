@@ -1,5 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { goBackSafe } from '../utils/navigation';
+import { pairPrice } from '../utils/pricing';
 import cartImg from '../assets/cart.png';
 import pinIcon from '../assets/pin icon.png';
 
@@ -115,9 +117,9 @@ const Cart = () => {
               Shopping Cart
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate(-1)} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate(-1)} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 
@@ -206,7 +208,7 @@ const Cart = () => {
 
                       {/* Item Total */}
                       <p className="w-20 text-right text-xs font-bold" style={{ color: '#000000' }}>
-                        {Number(item.item_total ?? item.price * item.quantity).toFixed(2)} TND
+                        {pairPrice(item.quantity).toFixed(2)} TND
                       </p>
 
                       {/* Delete Button */}
@@ -226,17 +228,35 @@ const Cart = () => {
 
             {/* Footer / Summary Bar */}
             {cartItems.length > 0 && (
-              <div className="mt-3 pt-2 border-t border-gray-300 flex items-center justify-between">
-                <p className="text-xs font-bold m-0" style={{ color: '#000000' }}>
-                  Total: {cartTotal.toFixed(2)} TND
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/checkout')}
-                  className="xp-button"
-                >
-                  Checkout
-                </button>
+              <div className="mt-3 pt-2 border-t border-gray-300 flex items-end justify-between">
+                <div className="flex flex-col gap-0.5">
+                  
+                  <p className="text-xs font-bold m-0" style={{ color: '#000000' }}>
+                    Total: {cartTotal.toFixed(2)} TND
+                    {cartCount >= 2 && (
+                    <p className="text-[9px] m-0" style={{ color: '#2636a0' }}>
+                      Pair offer 2 for 5dt
+                    </p>
+                  )}
+                  </p> 
+                  
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/custom-pin')}
+                    className="xp-button"
+                  >
+                    Add Custom Pin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/checkout')}
+                    className="xp-button"
+                  >
+                    Checkout
+                  </button>
+                </div>
               </div>
             )}
           </div>

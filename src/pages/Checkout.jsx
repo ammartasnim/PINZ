@@ -6,18 +6,47 @@ import * as orderApi from '../api/orderApi';
 import LocationSelector from '../components/LocationSelector';
 import XPToast from '../components/XPToast';
 import cartImg from '../assets/cart.png';
+import { pairPrice, pairItemsSubtotal } from '../utils/pricing';
 
-const pairPrice = (q) => Math.floor(q / 2) * 5 + (q % 2) * 3;
+const DELIVERY_OPTIONS = [
+  { value: 'DELIVERY_SERVICE', label: 'Delivery Service', tagline: 'Cash or D17 · full address' },
+  { value: 'RAPID_POSTE', label: 'Rapid Poste', tagline: 'Pre-paid via D17 · full address' },
+  { value: 'HAND_TO_HAND', label: 'Hand to hand', tagline: 'No address · meet at a pickup point' },
+];
+
+const cardStyle = (active) => ({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'stretch',
+  gap: '1px',
+  minWidth: 0,
+  minHeight: 0,
+  height: 'auto',
+  padding: '4px 5px',
+  margin: 0,
+  fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+  textAlign: 'left',
+  lineHeight: '1.2',
+  cursor: 'pointer',
+  background: active ? '#316ac5' : '#f4f0e8',
+  color: active ? '#ffffff' : '#000000',
+  border: '1px solid #0a0a0a',
+  boxShadow: 'inset -1px -1px #ffffff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080',
+});
 
 const Checkout = () => {
-  const { cartItems, cartTotal, clearCart, loading: cartLoading } = useCart();
+  const { cartItems, clearCart, loading: cartLoading } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
+  const lineTotal = cartItems.reduce((sum, i) => sum + pairPrice(i.quantity), 0);
+  const itemsSubtotal = pairItemsSubtotal(cartItems);
+  const pairDiscount = lineTotal - itemsSubtotal;
 
   const getShippingFee = (method) => {
     if (method === 'RAPID_POSTE') return 5;
+    if (method === 'HAND_TO_HAND') return 3;
     if (method === 'DELIVERY_SERVICE' || method === 'PERSONAL_DELIVERY') return 8;
     return 0;
   };
@@ -54,10 +83,15 @@ const Checkout = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'deliveryMethod') {
+      // Rapid Poste is pre-paid via D17; delivery service and hand-to-hand
+      // accept either cash or D17.
       setForm((prev) => ({
         ...prev,
         deliveryMethod: value,
-        paymentMethod: value === 'RAPID_POSTE' && prev.paymentMethod === 'CASH' ? 'D17_MANUAL' : prev.paymentMethod,
+        paymentMethod: value === 'RAPID_POSTE' ? 'D17_MANUAL'
+          : (value === 'HAND_TO_HAND' || value === 'DELIVERY_SERVICE')
+            ? (prev.paymentMethod === 'CASH' || prev.paymentMethod === 'D17_MANUAL' ? prev.paymentMethod : 'CASH')
+            : 'CASH',
       }));
     } else {
       setForm((prev) => ({ ...prev, [name]: value }));
@@ -83,20 +117,25 @@ const Checkout = () => {
         deliveryMethod: form.deliveryMethod,
         shippingFee,
         deliveryAddress: form.deliveryAddress,
-        gouvernorat: form.gouvernorat,
-        delegation: form.delegation,
+        ...(form.deliveryMethod === 'HAND_TO_HAND'
+          ? {}
+          : {
+              gouvernorat: form.gouvernorat,
+              delegation: form.delegation,
+            }),
         items: cartItems.map((i) => ({ pinId: i.pin_id, quantity: i.quantity })),
         orderSource: 'WEBSITE',
         paymentMethod: form.paymentMethod,
       };
 
       const res = await orderApi.createOrder(payload);
-      const { order, payment, redirectUrl, paymentInstructions } = res.data;
+      const { order, payment, paymentInstructions } = res.data;
 
       await clearCart();
 
       navigate('/order-confirmation', {
-        state: { order, payment, redirectUrl, paymentInstructions, paymentMethod: form.paymentMethod },
+        replace: true,
+        state: { order, payment, paymentInstructions, paymentMethod: form.paymentMethod },
       });
     } catch (err) {
       setToast({ title: 'Error', message: err.response?.data?.message || 'Checkout failed. Please try again.', variant: 'error' });
@@ -313,7 +352,7 @@ const Checkout = () => {
             <div className="title-bar-controls">
               <button aria-label="Minimize" onClick={() => navigate('/cart')} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate('/cart')} />
+              <button aria-label="Close" data-window-close onClick={() => navigate('/cart')} />
             </div>
           </div>
 
@@ -321,7 +360,7 @@ const Checkout = () => {
             <form onSubmit={handleSubmit} className="checkout-form">
               {/* ── Shipping Information ── */}
               <div className="xp-section">
-                <div className="xp-section-title">Shipping Information</div>
+                <div className="xp-section-title">Customer Information</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="field-row-stacked col-span-2">
                     <label htmlFor="customerName">Full Name</label>
@@ -343,22 +382,6 @@ const Checkout = () => {
                     <input type="email" id="customerEmail" name="customerEmail" value={form.customerEmail} onChange={handleChange} required
                       className="w-full" />
                   </div>
-                  <div className="col-span-2">
-                    <div className="field-row-stacked">
-                      <label htmlFor="deliveryAddress">Delivery Address</label>
-                      <textarea id="deliveryAddress" name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2}
-                        className="w-full" style={{ resize: 'vertical' }} />
-                    </div>
-                  </div>
-                  <div className="col-span-2">
-                    <LocationSelector
-                      gouvernorat={form.gouvernorat}
-                      delegation={form.delegation}
-                      address={form.deliveryAddress}
-                      onChange={(field, value) => handleChange({ target: { name: field, value } })}
-                      onAutoDetect={() => setToast({ title: 'Location Detected', message: 'Location auto-detected from your address.' })}
-                    />
-                  </div>
                 </div>
               </div>
 
@@ -366,34 +389,74 @@ const Checkout = () => {
               <div className="xp-section">
                 <div className="xp-section-title">Delivery & Payment</div>
                 <div className="grid grid-cols-2 gap-2 xp-delivery-grid">
-                  <div className="field-row-stacked">
+                  <div className="field-row-stacked col-span-2">
                     <label htmlFor="deliveryMethod">Delivery Method</label>
-                    <select id="deliveryMethod" name="deliveryMethod" value={form.deliveryMethod} onChange={handleChange}
-                      className="w-full">
-                      <option value="RAPID_POSTE">Rapid Poste</option>
-                      <option value="DELIVERY_SERVICE">Delivery Service</option>
-                      <option value="PERSONAL_DELIVERY">Personal Delivery</option>
-                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px' }}>
+                      {DELIVERY_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={form.deliveryMethod === opt.value}
+                          onClick={() => handleChange({ target: { name: 'deliveryMethod', value: opt.value } })}
+                          style={cardStyle(form.deliveryMethod === opt.value)}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '10px', fontWeight: 'bold', lineHeight: '1.2' }}>
+                            <span>{opt.label}</span>
+                            <span style={{ marginLeft: 'auto', fontWeight: 'normal', opacity: 0.95 }}>{getShippingFee(opt.value)}DT</span>
+                          </span>
+                          <span style={{ fontSize: '8px', opacity: 0.85, lineHeight: '1.2' }}>{opt.tagline}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  {form.deliveryMethod === 'HAND_TO_HAND' ? (
+                    <div className="field-row-stacked col-span-2">
+                      <label htmlFor="deliveryAddress">Proposed Meetup Time & Location</label>
+                      <input
+                        type="text"
+                        id="deliveryAddress"
+                        name="deliveryAddress"
+                        value={form.deliveryAddress}
+                        onChange={handleChange}
+                        placeholder="e.g. Saturday 3pm in front of the Saïda Beach gate"
+                        className="w-full"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="field-row-stacked col-span-2">
+                        <label htmlFor="deliveryAddress">Delivery Address</label>
+                        <textarea id="deliveryAddress" name="deliveryAddress" value={form.deliveryAddress} onChange={handleChange} required rows={2}
+                          className="w-full" style={{ resize: 'vertical' }} />
+                      </div>
+                      <div className="col-span-2">
+                        <LocationSelector
+                          gouvernorat={form.gouvernorat}
+                          delegation={form.delegation}
+                          address={form.deliveryAddress}
+                          onChange={(field, value) => handleChange({ target: { name: field, value } })}
+                          onAutoDetect={() => setToast({ title: 'Location Detected', message: 'Location auto-detected from your address.' })}
+                        />
+                      </div>
+                    </>
+                  )}
+
                   <div className="field-row-stacked">
                     <label htmlFor="paymentMethod">Payment Method</label>
                     <select id="paymentMethod" name="paymentMethod" value={form.paymentMethod} onChange={handleChange}
                       className="w-full">
                       {form.deliveryMethod === 'RAPID_POSTE' ? (
-                        <>
-                          <option value="D17_MANUAL">D17 Bank Transfer</option>
-                          <option value="KONNECT">Konnect Card Payment</option>
-                        </>
+                        <option value="D17_MANUAL">D17 Bank Transfer</option>
                       ) : (
                         <>
                           <option value="CASH">Cash on Delivery</option>
                           <option value="D17_MANUAL">D17 Bank Transfer</option>
-                          <option value="KONNECT">Konnect Card Payment</option>
                         </>
                       )}
                     </select>
                   </div>
-                  <div className="field-row-stacked col-span-2">
+                  <div className="field-row-stacked">
                     <label htmlFor="shippingFee">Shipping Fee (TND)</label>
                     <select id="shippingFee" disabled aria-label="Shipping Fee"
                       className="xp-field-readonly w-full">
@@ -409,16 +472,26 @@ const Checkout = () => {
                 {cartItems.map((item) => (
                   <div key={item.pin_id} className="flex justify-between text-sm py-1" style={{ color: '#000000' }}>
                     <span>{item.label} × {item.quantity}</span>
-                    <span>{pairPrice(item.quantity)}.00 TND</span>
+                    <span>{pairPrice(item.quantity).toFixed(2)} TND</span>
                   </div>
                 ))}
+                {pairDiscount > 0 && (
+                  <div className="flex justify-between text-sm py-1" style={{ color: '#3a8a00' }}>
+                    <span>Pair offer (2 for 5 / 4 for 10)</span>
+                    <span>−{pairDiscount.toFixed(2)} TND</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm py-1" style={{ color: '#000000' }}>
+                  <span>Items Subtotal</span>
+                  <span>{itemsSubtotal.toFixed(2)} TND</span>
+                </div>
                 <div className="flex justify-between text-sm py-1" style={{ color: '#000000' }}>
                   <span>Shipping Fee</span>
                   <span>{shippingFee}.00 TND</span>
                 </div>
                 <div className="border-t border-gray-300 mt-2 pt-2 flex justify-between font-bold" style={{ color: '#000000' }}>
                   <span>Total</span>
-                  <span>{(cartTotal + shippingFee).toFixed(2)} TND</span>
+                  <span>{(itemsSubtotal + shippingFee).toFixed(2)} TND</span>
                 </div>
               </div>
 

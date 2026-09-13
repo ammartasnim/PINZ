@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import PinCard from '../components/PinCard';
 import * as pinApi from '../api/pinApi';
+import { goBackSafe } from '../utils/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,7 +16,6 @@ const Catalog = () => {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
   const [selectedPackId, setSelectedPackId] = useState('');
@@ -63,7 +63,6 @@ const Catalog = () => {
       try {
         const result = await pinApi.getAllPins(buildParams());
         setPins(result.data || []);
-        setTotal(result.total || 0);
         setTotalPages(result.totalPages || 1);
       } catch (err) {
         setToast({ title: 'Error', message: 'Failed to load pins.', variant: 'error' });
@@ -303,9 +302,9 @@ const Catalog = () => {
               <img src={pinIcon} alt="" className="h-4 w-4" /> Catalog Explorer
             </div>
             <div className="title-bar-controls">
-              <button aria-label="Minimize" onClick={() => navigate(-1)} />
+              <button aria-label="Minimize" onClick={() => goBackSafe(navigate)} />
               <button aria-label="Maximize" />
-              <button aria-label="Close" onClick={() => navigate(-1)} />
+              <button aria-label="Close" data-window-close onClick={() => goBackSafe(navigate)} />
             </div>
           </div>
 
@@ -432,11 +431,19 @@ const Catalog = () => {
                 marginBottom: '2px', 
                 display: 'flex', 
                 justifyContent: 'space-between',
+                alignItems: 'center',
                 padding: '0 2px' 
               }}
             >
               <span>Search Results</span>
-              <span>{total} pin(s) found</span>
+              <button
+                type="button"
+                onClick={() => navigate('/custom-pin')}
+                className="xp-btn-sm"
+                title="Create a custom pin from your own image"
+              >
+                Create Custom Pin
+              </button>
             </div>
 
             {/* Main Content Viewport */}

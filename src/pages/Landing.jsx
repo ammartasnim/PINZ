@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useAudio } from '../context/AudioContext';
 import startupBg from '../assets/startup background.jpg';
 import offBtn1 from '../assets/off_btn1.png';
 import offBtn2 from '../assets/off btn 2.png';
@@ -10,6 +11,7 @@ import startupPfp from '../assets/startup pfp.png';
 
 const Landing = () => {
   const { user, loading, logout } = useAuth();
+  const { play } = useAudio();
   const navigate = useNavigate();
   const location = useLocation();
   const [clicked, setClicked] = useState(false);
@@ -27,6 +29,9 @@ const Landing = () => {
   };
 
   useEffect(() => {
+    // Only bounce to Home on a genuine initial load (location.key === 'default').
+    // Client-side navigations to '/' (e.g. logout from the taskbar) must stay on
+    // the boot screen instead of being bounced straight back to /home.
     if (!loading && user && location.key === 'default') {
       navigate('/home', { replace: true });
     }
@@ -56,6 +61,7 @@ const Landing = () => {
               setClicked(true);
               setShuttingDown(true);
               setShowShutdownContent(true);
+              play('shutdown');
               logout();
               setTimeout(() => setShowShutdownContent(false), 3000);
               setTimeout(() => {
