@@ -8,9 +8,11 @@ const orderController = require('../controllers/orderController');
 const { authenticate, optionalAuth, restrictTo } = require('../middleware/auth');
 
 // ── MULTER SETUP FOR CUSTOM PIN IMAGES ──────────────────────────────────────
+// Custom pins (admin-created orders) isolate their images in uploads/custom/,
+// served at /uploads/custom/* by the static mount in server.js.
 const customPinStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = 'uploads/thumbnails/';
+    const dir = path.join(__dirname, '..', '..', 'uploads', 'custom');
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     cb(null, dir);
   },

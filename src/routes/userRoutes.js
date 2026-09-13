@@ -9,6 +9,12 @@ const { authenticate, restrictTo } = require('../middleware/auth');
 router.post('/register', userController.register);
 router.post('/login',    userController.login);
 router.post('/refresh',  userController.refresh);
+router.post('/forgot-password', userController.forgotPassword);
+router.post('/verify-reset-code', userController.verifyResetCode);
+router.post('/reset-password',  userController.resetPassword);
+
+// ── SUPABASE OAUTH (No token required — user isn't logged in yet) ────────────
+router.post('/auth/supabase/verify', userController.verifySupabaseToken);
 
 // ── PROTECTED ROUTES (Token required) ────────────────────────────────────────
 router.post ('/logout',                          userController.logout);

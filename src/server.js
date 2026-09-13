@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const path = require('path');
 const pool = require('./config/db');
 const http = require('http');
 const { initSocket } = require('./config/socket');
@@ -34,7 +35,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json()); // Allows parsing incoming JSON payloads
-app.use(cookieParser());
+app.use(cookieParser(process.env.COOKIE_SECRET));
 
 app.use('/api/pins', pinRoutes);
 app.use('/api/packs', pinPackRoutes);
@@ -52,7 +53,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Base Sanity Check Route
 app.get('/api/health', async (req, res) => {

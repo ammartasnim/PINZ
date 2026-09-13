@@ -2,7 +2,11 @@ const pinPackService = require('../services/pinPackService');
 
 const createPack = async (req, res) => {
   try {
-    const { name, description, coverImg } = req.body;
+    const { name, description } = req.body;
+    const coverImg = req.file
+      ? `/uploads/covers/${req.file.filename}`
+      : req.body.coverImg || null;
+
     if (!name) {
       return res.status(400).json({ status: 'fail', message: 'Pack name field is required.' });
     }
@@ -43,7 +47,17 @@ const getPackById = async (req, res) => {
 
 const updatePack = async (req, res) => {
   try {
-    const updatedPack = await pinPackService.updatePack(req.params.id, req.body);
+    const coverImg = req.file
+      ? `/uploads/covers/${req.file.filename}`
+      : req.body.coverImg;
+
+    const updateBody = {
+      name: req.body.name,
+      description: req.body.description,
+      coverImg
+    };
+
+    const updatedPack = await pinPackService.updatePack(req.params.id, updateBody);
     if (!updatedPack) {
       return res.status(404).json({ status: 'fail', message: 'Pin pack not found.' });
     }

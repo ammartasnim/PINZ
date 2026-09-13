@@ -1,6 +1,7 @@
 // src/services/userService.js
 const pool = require('../config/db');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 
 const SALT_ROUNDS = 12;
 
@@ -57,7 +58,7 @@ const registerUser = async (userData) => {
 // Validates credentials and returns the user row (without password)
 const verifyUserCredentials = async (email, password) => {
   const query = `
-    SELECT id, username, email, phone, role, auth_provider, password
+    SELECT id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider, password
     FROM users
     WHERE email = $1 OR username = $1;
   `;
@@ -67,8 +68,8 @@ const verifyUserCredentials = async (email, password) => {
   // User not found
   if (!user) return null;
 
-  // OAuth user trying to log in with password
-  if (user.auth_provider !== 'LOCAL') return null;
+  // OAuth-only user (no password hash) trying to log in with password
+  if (user.auth_provider !== 'LOCAL' || !user.password) return null;
 
   // Compare submitted password against stored hash
   const isMatch = await bcrypt.compare(password, user.password);
@@ -283,6 +284,137 @@ const adminUpdateUser = async (id, userData) => {
   return result.rows[0];
 };
 
+// ── PASSWORD RESET ──────────────────────────────────────────────────────────
+
+const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
+
+// Generate a random 6-digit numeric code
+const generateCode = () => {
+  return String(Math.floor(100000 + Math.random() * 900000));
+};
+
+// Hash a string with SHA-256 for token/code storage
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+
+// Create a password reset record (token + code) and revoke any previous unused ones
+const createResetToken = async (userId) => {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const rawCode = generateCode();
+  const tokenHash = sha256(rawToken);
+  const codeHash = sha256(rawCode);
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Revoke any existing unused reset records for this user
+    await client.query(
+      'UPDATE password_resets SET used = TRUE WHERE user_id = $1 AND used = FALSE',
+      [userId]
+    );
+
+    const result = await client.query(
+      `INSERT INTO password_resets (user_id, token_hash, code_hash, expires_at)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, expires_at`,
+      [userId, tokenHash, codeHash, expiresAt]
+    );
+
+    await client.query('COMMIT');
+    return { rawToken, rawCode, expiresAt, recordId: result.rows[0].id };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+// Find a user by email (returns id, username, email or null)
+const findUserByEmail = async (email) => {
+  const result = await pool.query(
+    'SELECT id, username, email, auth_provider FROM users WHERE email = $1',
+    [email]
+  );
+  return result.rows[0] || null;
+};
+
+// Verify and consume a reset token (by raw token string)
+const consumeResetToken = async (rawToken) => {
+  const tokenHash = sha256(rawToken);
+
+  const result = await pool.query(
+    `SELECT id, user_id, expires_at, used
+     FROM password_resets
+     WHERE token_hash = $1 AND used = FALSE
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [tokenHash]
+  );
+
+  const record = result.rows[0];
+  if (!record) return { valid: false, reason: 'invalid_token' };
+  if (record.used) return { valid: false, reason: 'already_used' };
+  if (new Date(record.expires_at) < new Date()) return { valid: false, reason: 'expired' };
+
+  // Mark as used
+  await pool.query('UPDATE password_resets SET used = TRUE WHERE id = $1', [record.id]);
+
+  return { valid: true, userId: record.user_id };
+};
+
+// Verify and consume a reset code (by raw code string)
+const consumeResetCode = async (rawCode) => {
+  const codeHash = sha256(rawCode);
+
+  const result = await pool.query(
+    `SELECT id, user_id, expires_at, used
+     FROM password_resets
+     WHERE code_hash = $1 AND used = FALSE
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [codeHash]
+  );
+
+  const record = result.rows[0];
+  if (!record) return { valid: false, reason: 'invalid_code' };
+  if (record.used) return { valid: false, reason: 'already_used' };
+  if (new Date(record.expires_at) < new Date()) return { valid: false, reason: 'expired' };
+
+  // Mark as used
+  await pool.query('UPDATE password_resets SET used = TRUE WHERE id = $1', [record.id]);
+
+  return { valid: true, userId: record.user_id };
+};
+
+// Verify a reset code WITHOUT consuming it (returns valid + codeId for later consumption)
+const verifyResetCode = async (rawCode) => {
+  const codeHash = sha256(rawCode);
+
+  const result = await pool.query(
+    `SELECT id, user_id, expires_at, used
+     FROM password_resets
+     WHERE code_hash = $1 AND used = FALSE
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [codeHash]
+  );
+
+  const record = result.rows[0];
+  if (!record) return { valid: false, reason: 'invalid_code' };
+  if (record.used) return { valid: false, reason: 'already_used' };
+  if (new Date(record.expires_at) < new Date()) return { valid: false, reason: 'expired' };
+
+  return { valid: true, codeId: record.id, userId: record.user_id };
+};
+
+// Set a new password for a user (no old password check)
+const resetUserPassword = async (userId, newPassword) => {
+  const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await pool.query('UPDATE users SET password = $1 WHERE id = $2', [newHash, userId]);
+};
+
 module.exports = {
   registerUser,
   verifyUserCredentials,
@@ -296,4 +428,10 @@ module.exports = {
   fetchAllUsers,
   findOrCreateGuestUser,
   adminUpdateUser,
+  createResetToken,
+  findUserByEmail,
+  consumeResetToken,
+  consumeResetCode,
+  verifyResetCode,
+  resetUserPassword,
 };

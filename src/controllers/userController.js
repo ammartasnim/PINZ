@@ -1,6 +1,8 @@
 // src/controllers/userController.js
 const userService = require('../services/userService');
 const refreshTokenService = require('../services/refreshTokenService');
+const emailService = require('../services/emailService');
+const supabaseAuthService = require('../services/supabaseAuthService');
 const jwt = require('jsonwebtoken');
 
 // ── COOKIE OPTIONS ────────────────────────────────────────────────────────────
@@ -205,6 +207,9 @@ const register = async (req, res) => {
     }
 
     const newUser = await userService.registerUser({ username, password, email, phone, secondary_phone, address });
+
+    // Notify the store inbox about the new account (fire-and-forget)
+    emailService.sendNewAccountAlert(newUser);
 
     return res.status(201).json({ status: 'success', data: newUser });
   } catch (error) {
@@ -446,6 +451,166 @@ const adminUpdateUser = async (req, res) => {
   }
 };
 
+// ── FORGOT PASSWORD ──────────────────────────────────────────────────────────
+
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Email is required.'
+      });
+    }
+
+    const user = await userService.findUserByEmail(email);
+
+    // Always return success to prevent email enumeration
+    if (!user || user.auth_provider !== 'LOCAL') {
+      return res.status(200).json({
+        status: 'success',
+        message: 'If an account with that email exists, a reset code has been sent.'
+      });
+    }
+
+    const { rawToken, rawCode } = await userService.createResetToken(user.id);
+    emailService.sendPasswordResetEmail(user, rawCode, rawToken);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'If an account with that email exists, a reset code has been sent.'
+    });
+  } catch (error) {
+    console.error('Error inside forgotPassword controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+// ── VERIFY RESET CODE ───────────────────────────────────────────────────────
+// Checks if a 6-digit code is valid without consuming it.
+// The code is only consumed when the user actually resets their password.
+
+const verifyResetCode = async (req, res) => {
+  try {
+    const { code } = req.body;
+
+    if (!code) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Reset code is required.'
+      });
+    }
+
+    const result = await userService.verifyResetCode(code);
+
+    if (!result.valid) {
+      const messages = {
+        invalid_code: 'Invalid or expired reset code.',
+        already_used: 'This code has already been used.'
+      };
+      return res.status(400).json({
+        status: 'fail',
+        message: messages[result.reason] || 'Code verification failed.'
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Code verified successfully.'
+    });
+  } catch (error) {
+    console.error('Error inside verifyResetCode controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+// ── RESET PASSWORD ──────────────────────────────────────────────────────────
+// Accepts either a token (from email link) or a code (6-digit from email),
+// plus the new password.
+
+const resetPassword = async (req, res) => {
+  try {
+    const { token, code, new_password } = req.body;
+
+    if (!new_password || new_password.length < 8) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'New password must be at least 8 characters.'
+      });
+    }
+
+    if (!token && !code) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Either a reset token or a 6-digit code is required.'
+      });
+    }
+
+    let result;
+    if (token) {
+      result = await userService.consumeResetToken(token);
+    } else {
+      result = await userService.consumeResetCode(code);
+    }
+
+    if (!result.valid) {
+      const messages = {
+        invalid_token: 'Invalid or expired reset link.',
+        invalid_code: 'Invalid or expired reset code.',
+        already_used: 'This reset link/code has already been used.'
+      };
+      return res.status(400).json({
+        status: 'fail',
+        message: messages[result.reason] || 'Reset failed.'
+      });
+    }
+
+    await userService.resetUserPassword(result.userId, new_password);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Password has been reset successfully. You can now sign in.'
+    });
+  } catch (error) {
+    console.error('Error inside resetPassword controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+// ── SUPABASE OAUTH: VERIFY TOKEN ─────────────────────────────────────────────
+// The frontend completes the Google OAuth flow with Supabase and sends us the
+// session's access_token. We verify it against Supabase, find/create the local
+// user, issue our own cookie JWT pair, and respond with JSON.
+const verifySupabaseToken = async (req, res) => {
+  try {
+    const { accessToken } = req.body;
+    if (!accessToken) {
+      return res.status(400).json({ message: 'Missing Supabase access token' });
+    }
+
+    const supabaseUser = await supabaseAuthService.verifySupabaseAccessToken(accessToken);
+
+    const { user, isNew } = await supabaseAuthService.findOrCreateLocalUser({
+      email: supabaseUser.email,
+      name: supabaseUser.name,
+      supabaseId: supabaseUser.id,
+      emailVerified: supabaseUser.emailVerified,
+    });
+
+    await issueTokenPair(res, user);
+
+    if (isNew) {
+      emailService.sendNewAccountAlert(user);
+    }
+
+    return res.status(200).json({ success: true, user });
+  } catch (error) {
+    console.error('Error verifying Supabase token:', error.message);
+    return res.status(401).json({ message: 'Supabase verification failed' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -458,4 +623,8 @@ module.exports = {
   getNotifications,
   getAllUsers,
   adminUpdateUser,
+  forgotPassword,
+  verifyResetCode,
+  resetPassword,
+  verifySupabaseToken,
 };

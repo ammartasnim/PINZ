@@ -5,6 +5,20 @@ const notificationService = require('../services/notificationService');
 
 // ── MISSING METHODS YOU FLAGGED ───────────────────────────────────────────────
 
+// Ownership shield: only the order's owner (or an admin) may touch its payment.
+const assertOrderAccess = async (req, res, orderId) => {
+  const order = await orderService.fetchOrderDetails(orderId);
+  if (!order) {
+    res.status(404).json({ status: 'fail', message: 'Order not found.' });
+    return null;
+  }
+  if (order.user_id !== req.user.id && req.user.role !== 'ADMIN') {
+    res.status(403).json({ status: 'fail', message: 'You are not authorized to access this order.' });
+    return null;
+  }
+  return order;
+};
+
 // POST /api/payments  (called right after an order is created, before checkout)
 const initiatePayment = async (req, res) => {
   try {
@@ -17,6 +31,9 @@ const initiatePayment = async (req, res) => {
       });
     }
 
+    const order = await assertOrderAccess(req, res, orderId);
+    if (!order) return;
+
     // Guard against creating a duplicate payment row for the same order
     const existing = await paymentService.fetchPaymentByOrderId(orderId);
     if (existing) {
@@ -27,30 +44,6 @@ const initiatePayment = async (req, res) => {
     }
 
     const newPayment = await paymentService.createPayment(orderId, amount, method);
-
-    // If the method is KONNECT, immediately kick off the gateway session
-    // and hand back the payUrl for the frontend to redirect the customer to.
-    if (method === 'KONNECT') {
-      const order = await orderService.fetchOrderById(orderId);
-
-      const konnectResponse = await paymentService.initKonnectPayment({
-        amount: Math.round(amount * 1000), // convert TND -> millimes
-        orderId,
-        firstName: order.customer_name?.split(' ')[0] ?? 'Customer',
-        lastName: order.customer_name?.split(' ').slice(1).join(' ') || 'N/A',
-        email: order.customer_email,
-        phoneNumber: order.customer_number,
-      });
-
-      // Store Konnect's paymentRef so the webhook can find this row later
-      await paymentService.saveKonnectPaymentRef(orderId, konnectResponse.paymentRef);
-
-      return res.status(201).json({
-        status: 'success',
-        data: newPayment,
-        payUrl: konnectResponse.payUrl
-      });
-    }
 
     return res.status(201).json({ status: 'success', data: newPayment });
   } catch (error) {
@@ -63,6 +56,10 @@ const initiatePayment = async (req, res) => {
 const getPaymentByOrder = async (req, res) => {
   try {
     const { orderId } = req.params;
+
+    const order = await assertOrderAccess(req, res, orderId);
+    if (!order) return;
+
     const payment = await paymentService.fetchPaymentByOrderId(orderId);
 
     if (!payment) {
@@ -83,6 +80,9 @@ const attachProof = async (req, res) => {
   try {
     const { orderId } = req.params;
 
+    const order = await assertOrderAccess(req, res, orderId);
+    if (!order) return;
+
     if (!req.file) {
       return res.status(400).json({ status: 'fail', message: 'Please attach a payment receipt image file.' });
     }
@@ -101,64 +101,6 @@ const attachProof = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in attachProof:', error.message);
-    return res.status(500).json({ status: 'error', message: 'Internal server error.' });
-  }
-};
-
-// GET /api/payments/konnect-webhook?payment_ref=xxxx
-// REWRITTEN: Konnect calls this as a GET with the ref in the query string,
-// not a POST with a JSON body. We never trust paymentSuccess from the caller
-// at all — there's no such field. Instead we take payment_ref and ask
-// Konnect's own API what the real status is. That round-trip IS the security
-// check: a forged webhook call can't fake what Konnect tells us when asked.
-const konnectWebhook = async (req, res) => {
-  try {
-    const { payment_ref } = req.query;
-
-    if (!payment_ref) {
-      return res.status(400).json({ status: 'fail', message: 'Missing payment_ref.' });
-    }
-
-    // Find which of our orders this paymentRef belongs to
-    const payment = await paymentService.fetchPaymentByReference(payment_ref);
-    if (!payment) {
-      console.warn(`Webhook received for unknown payment_ref: ${payment_ref}`);
-      return res.status(404).json({ status: 'fail', message: 'Unknown payment reference.' });
-    }
-
-    // Idempotency guard — Konnect may retry webhooks. If we've already
-    // processed this as PAID, don't re-notify or re-confirm the order.
-    if (payment.payment_status === 'PAID') {
-      return res.status(200).json({ status: 'success', message: 'Already processed.' });
-    }
-
-    // Ask Konnect directly for the real status — this is the trust boundary
-    const details = await paymentService.fetchKonnectPaymentDetails(payment_ref);
-
-    const targetStatus = details.status === 'completed' ? 'PAID' : 'FAILED';
-    const updatedPayment = await paymentService.updatePaymentStatus(
-      payment.order_id,
-      targetStatus,
-      payment_ref
-    );
-
-    if (targetStatus === 'PAID') {
-      const updatedOrder = await orderService.updateStatus(payment.order_id, 'CONFIRMED');
-
-      if (updatedOrder.user_id) {
-        await notificationService.createNotification(
-          updatedOrder.user_id,
-          'PAYMENT_CONFIRMED',
-          `Good news! Your payment for Order #${payment.order_id} was confirmed successfully. 🎉`,
-          payment.order_id,
-          `/orders/${payment.order_id}`
-        );
-      }
-    }
-
-    return res.status(200).json({ status: 'success', data: updatedPayment });
-  } catch (error) {
-    console.error('Error in konnectWebhook:', error.response?.data ?? error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
   }
 };
@@ -187,6 +129,9 @@ const approveManualPayment = async (req, res) => {
         orderId,
         `/orders/${orderId}`
       );
+
+      // Email the customer that their order is confirmed (respects email prefs)
+      await notificationService.maybeEmailOrderUpdate(updatedOrder, 'CONFIRMED');
     }
 
     return res.status(200).json({ status: 'success', message: 'Payment approved manually.' });
@@ -217,7 +162,6 @@ module.exports = {
   initiatePayment,
   getPaymentByOrder,
   attachProof,
-  konnectWebhook,
   approveManualPayment,
   getAllPayments
 };

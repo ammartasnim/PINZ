@@ -7,6 +7,10 @@ const addComment = async (req, res) => {
     const { content } = req.body;
     const userId = req.user.id; // From auth middleware
 
+    if (!pinId) {
+      return res.status(400).json({ status: 'fail', message: 'pinId is required.' });
+    }
+
     if (!content || content.trim() === '') {
       return res.status(400).json({ status: 'fail', message: 'Comment content cannot be empty.' });
     }
@@ -23,6 +27,11 @@ const addComment = async (req, res) => {
 const getCommentsByPin = async (req, res) => {
   try {
     const { pinId } = req.params;
+
+    if (!pinId) {
+      return res.status(400).json({ status: 'fail', message: 'pinId is required.' });
+    }
+
     const comments = await commentService.fetchCommentsByPin(pinId);
     return res.status(200).json({ status: 'success', results: comments.length, data: comments });
   } catch (error) {

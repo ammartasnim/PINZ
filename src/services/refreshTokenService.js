@@ -13,11 +13,16 @@ const hashToken = (token) => crypto.createHash('sha256').update(token).digest('h
 // Generates a new refresh token (a signed JWT, just so it carries the userId
 // and has a built-in expiry check), stores its hash, and returns the RAW
 // token to be sent to the client. The raw value is never stored anywhere.
+// NOTE: a random `jwtid` makes every issuance unique. Without it, signing
+// twice for the same user within the same second (e.g. StrictMode double
+// requests, or two logins at once) produces identical tokens → identical
+// hashes → "duplicate key value violates unique constraint
+// refresh_tokens_token_hash_key".
 const issueRefreshToken = async (userId) => {
   const rawToken = jwt.sign(
     { id: userId },
     process.env.JWT_REFRESH_SECRET,
-    { expiresIn: `${REFRESH_TOKEN_EXPIRY_DAYS}d` }
+    { expiresIn: `${REFRESH_TOKEN_EXPIRY_DAYS}d`, jwtid: crypto.randomBytes(16).toString('hex') }
   );
 
   const tokenHash = hashToken(rawToken);

@@ -4,7 +4,8 @@ const pool = require('../config/db');
 const fetchAllPublicPins = async ({ page = 1, limit = 20, search, tag_ids, pack_id } = {}) => {
   const offset = (page - 1) * limit;
   const values = [];
-  const conditions = [];
+  // Public catalog only: private (custom) pins must never surface here.
+  const conditions = ['p.is_public = true'];
   let paramCount = 0;
 
   if (search) {
@@ -80,7 +81,7 @@ const createNewPin = async (pinData) => {
     img, 
     description ?? null, 
     is_public ?? true, 
-    pack_id ?? null
+    pack_id || null
   ];
 
   const result = await pool.query(query, values);
@@ -143,7 +144,7 @@ const partialModifyPin = async (id, pinData) => {
     img: (val) => val,
     description: (val) => val ?? null,
     is_public: (val) => val ?? true,
-    pack_id: (val) => val ?? null
+    pack_id: (val) => val || null
   };
 
   for (const [key, sanitize] of Object.entries(allowedUpdates)) {
@@ -180,6 +181,63 @@ const removePin = async (id) => {
   return result.rows[0];
 };
 
+// 6b. Bulk-create custom pins from client uploads (shopping-cart flow).
+// Each uploaded image becomes one pin, auto-named "Custom Pin {id}", priced
+// at the standard unit price and kept private (is_public = false) so they
+// never clutter the public catalog. Images are isolated in uploads/custom/.
+const createCustomPins = async (files, username) => {
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new Error('At least one image is required.');
+  }
+  const safeName = (typeof username === 'string' && username.trim()) ? username.trim() : 'Guest';
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const created = [];
+    const stamp = Date.now();
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const url = `/uploads/custom/${file.filename}`;
+      const tempLabel = `custom-pin-${stamp}-${i}`;
+      const insertRes = await client.query(
+        `INSERT INTO pins (label, price, thumbnail, img, is_public, description)
+         VALUES ($1, $2, $3, $4, false, '')
+         RETURNING *;`,
+        [tempLabel, 3, url, url]
+      );
+      const pin = insertRes.rows[0];
+      const label = `Custom Pin ${pin.id}`;
+      const updateRes = await client.query(
+        'UPDATE pins SET label = $1, description = $2 WHERE id = $3 RETURNING *;',
+        [label, `${safeName}'s custom pin ${pin.id}`, pin.id]
+      );
+      created.push(updateRes.rows[0]);
+    }
+    await client.query('COMMIT');
+    return created;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+// Count how many custom pins this user has already created today, so the
+// daily custom-pin quota (enforced in the controller) can be checked before
+// persisting anything. Counts the private "X's custom pin N" rows by prefix.
+const countCustomPinsToday = async (username) => {
+  const safeName = (typeof username === 'string' && username.trim()) ? username.trim() : 'Guest';
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS used
+     FROM pins
+     WHERE description LIKE $1
+       AND created_at >= date_trunc('day', now())`,
+    [`${safeName}'s custom pin%`]
+  );
+  return result.rows[0].used;
+};
+
 const fetchPinsByPackId = async (packId) => {
   const query = `
     SELECT id, label, price, thumbnail, img, description, is_public, pack_id
@@ -192,17 +250,23 @@ const fetchPinsByPackId = async (packId) => {
 };
 
 // 7. Admin: Fetch ALL pins (including non-public)
-const fetchAllPins = async ({ page = 1, limit = 20, is_public } = {}) => {
+const fetchAllPins = async ({ page = 1, limit = 20, is_public, search } = {}) => {
   const offset = (page - 1) * limit;
   const values = [];
-  let whereClause = '';
+  const conditions = [];
   let paramCount = 0;
   if (is_public !== undefined) {
     paramCount++;
-    whereClause = ` WHERE p.is_public = $${paramCount}`;
+    conditions.push(`p.is_public = $${paramCount}`);
     values.push(is_public);
   }
-  const countQuery = `SELECT COUNT(*) FROM pins p${whereClause};`;
+  if (search) {
+    paramCount++;
+    conditions.push(`(p.label ILIKE $${paramCount} OR pk.name ILIKE $${paramCount})`);
+    values.push(`%${search}%`);
+  }
+  const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+  const countQuery = `SELECT COUNT(*) FROM pins p LEFT JOIN pin_packs pk ON p.pack_id = pk.id${whereClause};`;
   const countResult = await pool.query(countQuery, values);
   const total = parseInt(countResult.rows[0].count, 10);
   const dataQuery = `
@@ -220,6 +284,8 @@ const fetchAllPins = async ({ page = 1, limit = 20, is_public } = {}) => {
 module.exports = {
   fetchAllPublicPins,
   createNewPin,
+  createCustomPins,
+  countCustomPinsToday,
   fetchPinById,
   fetchPinsByPackId,
   partialModifyPin,

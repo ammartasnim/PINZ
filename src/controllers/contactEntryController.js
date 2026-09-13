@@ -1,4 +1,5 @@
 const contactService = require('../services/contactEntryService');
+const emailService = require('../services/emailService');
 
 // POST /api/contact (Public - Anyone can submit)
 const submitContact = async (req, res) => {
@@ -12,6 +13,10 @@ const submitContact = async (req, res) => {
     }
 
     const entry = await contactService.createEntry(name, email, subject, message, userId);
+
+    // Notify the store inbox about the new contact entry (fire-and-forget)
+    emailService.sendNewContactAlert(entry);
+
     return res.status(201).json({ status: 'success', data: entry });
   } catch (error) {
     console.error('Error in submitContact:', error.message);
@@ -90,8 +95,8 @@ const replyToContact = async (req, res) => {
       return res.status(404).json({ status: 'fail', message: 'Contact entry not found.' });
     }
 
-    // 💡 Integration Point: Put your Nodemailer email logic here!
-    console.log(`Sending Email to ${entry.email} with message: ${replyMessage}`);
+    // Email the customer's reply (fire-and-forget — failures are logged, never 500)
+    emailService.sendContactReply(entry, replyMessage);
 
     // Mark as read automatically when replied to
     await contactService.updateStatus(id, 'READ');

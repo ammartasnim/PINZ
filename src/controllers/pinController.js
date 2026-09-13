@@ -1,5 +1,6 @@
 // src/controllers/pinController.js
 const pinService = require('../services/pinService');
+const { persistCustomImages, removeCustomImages } = require('../services/storageService');
 
 const getAllPublicPins = async (req, res) => {
   try {
@@ -188,13 +189,50 @@ const getAllPins = async (req, res) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 20;
     const is_public = req.query.is_public !== undefined ? req.query.is_public === 'true' : undefined;
-    const { rows, total } = await pinService.fetchAllPins({ page, limit, is_public });
+    const search = req.query.search || undefined;
+    const { rows, total } = await pinService.fetchAllPins({ page, limit, is_public, search });
     return res.status(200).json({
       status: 'success', results: rows.length, total, page, limit,
       totalPages: Math.ceil(total / limit), data: rows
     });
   } catch (error) {
     console.error('Error inside getAllPins controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
+  }
+};
+
+// POST /api/pins/custom (Auth) — bulk-create custom pins from uploaded images.
+// No label/price from the client: each image becomes a "Custom Pin {id}" at the
+// standard 3 TND unit price, kept private. The client then adds them to a cart.
+// Images arrive in memory and have already passed Sightengine moderation by this
+// point; here we enforce the daily quota and then persist them to uploads/custom/.
+const DAILY_CUSTOM_PIN_LIMIT = 20;
+
+const createCustomPins = async (req, res) => {
+  try {
+    const files = req.files || [];
+    if (files.length === 0) {
+      return res.status(400).json({ status: 'fail', message: 'Please select at least one image.' });
+    }
+
+    const username = req.user?.username || 'Guest';
+
+    const usedToday = await pinService.countCustomPinsToday(username);
+    const remaining = Math.max(0, DAILY_CUSTOM_PIN_LIMIT - usedToday);
+    if (files.length > remaining) {
+      return res.status(400).json({
+        status: 'fail',
+        message: `Daily limit reached — you have ${remaining} custom-pin image(s) left today.`,
+      });
+    }
+
+    await persistCustomImages(files);
+
+    const pins = await pinService.createCustomPins(files, username);
+    return res.status(201).json({ status: 'success', data: pins });
+  } catch (error) {
+    console.error('Error inside createCustomPins controller:', error.message);
+    await removeCustomImages(req.files || []).catch(() => {});
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
 };
@@ -206,5 +244,6 @@ module.exports = {
   getPinsByPack,
   updatePin,
   deletePin,
-  getAllPins
+  getAllPins,
+  createCustomPins
 };

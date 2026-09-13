@@ -2,6 +2,7 @@ const orderService = require('../services/orderService');
 const paymentService = require('../services/paymentService');
 const cartService = require('../services/cartService');
 const notificationService = require('../services/notificationService');
+const emailService = require('../services/emailService');
 const pool = require('../config/db'); // Required to pull client lists for global alerts
 
 // POST /api/orders/checkout
@@ -49,13 +50,37 @@ const checkout = async (req, res) => {
 
     const userId = req.user ? req.user.id : null;
 
-    if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !deliveryAddress || !gouvernorat || !delegation || !items || items.length === 0 || !paymentMethod) {
-      return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata, items, or payment method parameters.' });
+    const isHandToHand = deliveryMethod === 'HAND_TO_HAND';
+
+    if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !items || items.length === 0 || !paymentMethod) {
+      return res.status(400).json({ status: 'fail', message: 'Missing mandatory customer, items, or payment method parameters.' });
+    }
+
+    if (!isHandToHand && (!deliveryAddress || !gouvernorat || !delegation)) {
+      return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata parameters.' });
+    }
+
+    // Payment method must match the delivery method: Rapid Poste is pre-paid
+    // (D17 transfer only), delivery service & hand-to-hand accept either cash
+    // or D17.
+    if (deliveryMethod === 'RAPID_POSTE' && paymentMethod !== 'D17_MANUAL') {
+      return res.status(400).json({ status: 'fail', message: 'Rapid Poste orders must be paid via D17 bank transfer.' });
+    }
+    if (deliveryMethod === 'DELIVERY_SERVICE' && !['CASH', 'D17_MANUAL'].includes(paymentMethod)) {
+      return res.status(400).json({ status: 'fail', message: 'Delivery service orders can be paid cash or via D17 bank transfer.' });
+    }
+    if (isHandToHand && !['CASH', 'D17_MANUAL'].includes(paymentMethod)) {
+      return res.status(400).json({ status: 'fail', message: 'Hand-to-hand orders can be paid cash or via D17 bank transfer.' });
     }
 
     const orderPayload = {
       userId, customerName, customerNumber, customerSecondNum, customerEmail,
-      deliveryMethod, shippingFee: shippingFee || 0, deliveryAddress, gouvernorat, delegation, orderSource
+      deliveryMethod,
+      shippingFee: isHandToHand ? 3 : (shippingFee || 0),
+      deliveryAddress: isHandToHand ? (deliveryAddress || 'Meetup to be agreed') : deliveryAddress,
+      gouvernorat: isHandToHand ? 'Tunis' : gouvernorat,
+      delegation: isHandToHand ? 'Meetup' : delegation,
+      orderSource
     };
 
     // 2. Persist order structures inside the database
@@ -63,6 +88,9 @@ const checkout = async (req, res) => {
 
     // 3. Initialize the corresponding payment tracker record automatically
     const paymentRecord = await paymentService.createPayment(completedOrder.id, completedOrder.total, paymentMethod);
+
+    // Notify the store inbox about the new website order (fire-and-forget)
+    emailService.sendNewOrderAlert({ ...completedOrder, payment: paymentRecord });
 
     // If logged in, automatically wipe their online cart clean post-purchase
     if (userId) {
@@ -73,11 +101,7 @@ const checkout = async (req, res) => {
     let redirectUrl = null;
     let paymentInstructions = "Order placed successfully.";
 
-    if (paymentMethod === 'KONNECT') {
-      // 💡 Integration point: Hit Konnect API here to get an authentic checkout token link
-      // E.g., const session = await initKonnectSession(completedOrder.total); redirectUrl = session.payUrl;
-      redirectUrl = `https://gateway.konnect.network/checkout/mock-session-token-${completedOrder.id}`;
-    } else if (paymentMethod === 'D17_MANUAL') {
+    if (paymentMethod === 'D17_MANUAL') {
       paymentInstructions = "Please transfer the total amount to D17 number: XX-XXX-XX and upload your receipt photo.";
     } else if (paymentMethod === 'CASH') {
       paymentInstructions = "Pay in cash upon delivery.";
@@ -178,11 +202,14 @@ const changeStatus = async (req, res) => {
         await notificationService.createNotification(
           updatedOrder.user_id,
           'ORDER_DELIVERED',
-          `🎉 Good news! Your order #${id} has been delivered successfully.`,
+          `✅ Your order has been delivered. Thank you for purchasing!!`,
           id,
           `/orders/${id}`
         );
       }
+
+      // Email the customer about the status change (respects their email prefs)
+      await notificationService.maybeEmailOrderUpdate(updatedOrder, status);
     }
     else{
       return res.status(404).json({ status: 'fail', message: 'Order record not found.' });
@@ -204,8 +231,15 @@ const adminCreateOrder = async (req, res) => {
       items
     } = req.body;
 
-    if (!customerName || !customerNumber || !deliveryAddress || !gouvernorat || !delegation) {
+    const chosenDelivery = deliveryMethod || 'HAND_TO_HAND';
+    const isHandToHand = chosenDelivery === 'HAND_TO_HAND';
+
+    if (!customerName || !customerNumber) {
       return res.status(400).json({ status: 'fail', message: 'Missing mandatory customer fields.' });
+    }
+
+    if (!isHandToHand && (!deliveryAddress || !gouvernorat || !delegation)) {
+      return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata fields.' });
     }
 
     const parsedItems = typeof items === 'string' ? JSON.parse(items) : (items || []);
@@ -216,7 +250,7 @@ const adminCreateOrder = async (req, res) => {
       if (item.type === 'custom') {
         const file = files.find((f) => f.fieldname === `itemImage_${idx}`);
         if (file) {
-          item.thumbnail = `/uploads/thumbnails/${file.filename}`;
+          item.thumbnail = `/uploads/custom/${file.filename}`;
         }
       }
       return item;
@@ -230,9 +264,11 @@ const adminCreateOrder = async (req, res) => {
       userId: guestUser.id,
       customerName, customerNumber, customerSecondNum,
       customerEmail: '',
-      deliveryMethod: deliveryMethod || 'PERSONAL_DELIVERY',
-      shippingFee: shippingFee || 0,
-      deliveryAddress, gouvernorat, delegation,
+      deliveryMethod: chosenDelivery,
+      shippingFee: isHandToHand ? 3 : (shippingFee || 0),
+      deliveryAddress: isHandToHand ? (deliveryAddress || 'Meetup to be agreed') : deliveryAddress,
+      gouvernorat: isHandToHand ? 'Tunis' : gouvernorat,
+      delegation: isHandToHand ? 'Meetup' : delegation,
       orderSource: 'CUSTOM'
     };
 

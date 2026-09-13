@@ -7,7 +7,7 @@ const fs = require('fs');
 const paymentController = require('../controllers/paymentController');
 const { authenticate, restrictTo } = require('../middleware/auth');
 
-const uploadDir = 'uploads/proofs/';
+const uploadDir = path.join(__dirname, '..', 'uploads', 'proofs');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true }); // Automatically creates 'uploads' and 'proofs' if missing
 }
@@ -20,10 +20,6 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // Routes
-// Konnect's servers call this directly — never gate this behind authenticate,
-// Konnect doesn't have your JWT. Security here comes from the fetch-back-to-Konnect
-// pattern inside the controller, not from a header check.
-router.get('/konnect-webhook', paymentController.konnectWebhook);
 // ── AUTHENTICATED (CLIENT) ────────────────────────────────────────────────────
 router.post('/', authenticate, paymentController.initiatePayment);
 router.get('/order/:orderId', authenticate, paymentController.getPaymentByOrder);

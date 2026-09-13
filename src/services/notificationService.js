@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const { sendLiveNotification } = require('../config/socket');
 const preferenceService = require('./notificationPreferenceService');
+const { sendOrderStatusMail } = require('./emailService');
 
 // Maps directly to create(type, msg, targetId?, targetUrl?)
 const createNotification = async (userId, type, message, targetId = null, targetUrl = null) => {
@@ -46,6 +47,31 @@ const createNotification = async (userId, type, message, targetId = null, target
   return newNotif;
 };
 
+// Sends a customer-facing email when their order status changes, but only if
+// they haven't turned off "email on order update" notifications. Fire-and-forget.
+const maybeEmailOrderUpdate = async (order, status) => {
+  if (!order?.user_id) return;
+
+  let prefs = null;
+  try {
+    prefs = await preferenceService.fetchUserPreferences(order.user_id);
+  } catch (error) {
+    console.error('[email] Failed to load preferences for order update email:', error.message);
+  }
+
+  const emailAllowed = prefs ? prefs.email_on_order_update !== false : true;
+  if (!emailAllowed) {
+    console.log(`🔕 Email skipped: User ${order.user_id} disabled order update emails.`);
+    return;
+  }
+
+  try {
+    await sendOrderStatusMail(order, status);
+  } catch (error) {
+    console.error('[email] Failed to send order status mail:', error.message);
+  }
+};
+
 const getUserNotifications = async (userId) => {
   const query = `SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC;`;
   const result = await pool.query(query, [userId]);
@@ -71,6 +97,7 @@ const markAllAsRead = async (userId) => {
 
 module.exports = {
   createNotification,
+  maybeEmailOrderUpdate,
   getUserNotifications,
   markAsRead,
   markAllAsRead
