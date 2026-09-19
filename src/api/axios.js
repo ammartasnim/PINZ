@@ -33,13 +33,16 @@ API.interceptors.response.use(
     const originalRequest = error.config;
 
     // Only handle 401s, only retry once per request (avoid infinite loops),
-    // and never try to refresh the refresh-call itself.
+    // and never try to refresh the refresh-call itself. The Supabase verify
+    // endpoint is also excluded: during the OAuth handoff there is no cookie
+    // session yet, so its 401 is expected and a refresh attempt is pointless.
     if (
       error.response?.status === 401 &&
       originalRequest?.url &&
       !originalRequest._retry &&
       !originalRequest.url.includes('/users/refresh') &&
-      !originalRequest.url.includes('/users/login')
+      !originalRequest.url.includes('/users/login') &&
+      !originalRequest.url.includes('/users/auth/supabase/verify')
     ) {
       if (isRefreshing) {
         // A refresh is already in flight — queue this request and wait

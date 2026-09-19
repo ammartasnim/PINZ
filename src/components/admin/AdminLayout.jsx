@@ -12,6 +12,7 @@ const navItems = [
   { to: '/admin/orders', label: 'Orders', img: ordersIcon },
   { to: '/admin/orders/create', label: 'New Order', img: newOrderIcon },
   { to: '/admin/pins', label: 'Pins', img: pinsIcon },
+  { to: '/admin/comments', label: 'Comments', icon: '💬' },
   { to: '/admin/packs', label: 'Packs', img: packsIcon },
   { to: '/admin/tags', label: 'Tags', icon: '🏷️' },
   { to: '/admin/clients', label: 'Clients', img: clientsIcon },

@@ -49,22 +49,18 @@ const Catalog = () => {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  const buildParams = () => {
-    const params = { page, limit: LIMIT };
-    if (search.trim()) params.search = search.trim();
-    if (selectedTagIds.length > 0) params.tag_ids = selectedTagIds.join(',');
-    if (selectedPackId) params.pack_id = selectedPackId;
-    return params;
-  };
-
   useEffect(() => {
     const fetchPins = async () => {
       setLoading(true);
       try {
-        const result = await pinApi.getAllPins(buildParams());
+        const params = { page, limit: LIMIT };
+        if (search.trim()) params.search = search.trim();
+        if (selectedTagIds.length > 0) params.tag_ids = selectedTagIds.join(',');
+        if (selectedPackId) params.pack_id = selectedPackId;
+        const result = await pinApi.getAllPins(params);
         setPins(result.data || []);
         setTotalPages(result.totalPages || 1);
-      } catch (err) {
+      } catch {
         setToast({ title: 'Error', message: 'Failed to load pins.', variant: 'error' });
       } finally {
         setLoading(false);
@@ -75,9 +71,11 @@ const Catalog = () => {
 
   useEffect(() => {
     if (!user) {
-      setLikedIds(new Set());
-      setFavoritedIds(new Set());
-      return;
+      const id = setTimeout(() => {
+        setLikedIds(new Set());
+        setFavoritedIds(new Set());
+      }, 0);
+      return () => clearTimeout(id);
     }
     pinApi.getMyLikedPins().then((res) => {
       const ids = (res.data?.pins || []).map((p) => p.id);
@@ -392,7 +390,10 @@ const Catalog = () => {
 
               {/* Tags Filter */}
               {allTags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1">
+                <div
+                  className="flex items-center gap-1"
+                  style={{ overflowX: 'auto', whiteSpace: 'nowrap', paddingBottom: '4px' }}
+                >
                   {/* <span className="font-bold mr-1" style={{ fontSize: '11px', color: '#444' }}>Tags:</span> */}
                   <input
                     type="text"

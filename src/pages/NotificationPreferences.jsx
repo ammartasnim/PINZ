@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as notifApi from '../api/notificationApi';
 import { goBackSafe } from '../utils/navigation';
@@ -44,6 +44,16 @@ const NotificationPreferences = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const navTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +98,7 @@ const NotificationPreferences = () => {
         site_on_offers: prefs.site_on_offers,
       });
       setToast({ variant: 'success', title: 'Preferences saved', message: 'Your notification settings were updated.' });
-      setTimeout(() => navigate('/notifications', { replace: true }), 800);
+      navTimerRef.current = setTimeout(() => navigate('/notifications', { replace: true }), 800);
     } catch (error) {
       setToast({ variant: 'error', title: 'Save failed', message: error?.message || 'Could not save preferences.' });
     } finally {

@@ -19,28 +19,38 @@ const OAuthCallback = () => {
 
     const finalize = async () => {
       try {
-        // On redirect back, Supabase may pass a `code` (PKCE) or handle the
-        // session itself via the URL hash (implicit). Cover both cases.
-        const code = new URLSearchParams(window.location.search).get('code');
+        // Supabase may have already established the session from the URL hash
+        // (implicit flow) by the time this page runs. Only run the PKCE
+        // `code` exchange when there is genuinely no session yet — otherwise a
+        // second exchange races the first and can kill the auth flow.
+        const getAccessToken = async () => {
+          const { data: existing, error: existingError } = await supabase.auth.getSession();
+          if (existingError) throw existingError;
+          if (existing.session?.access_token) return existing.session.access_token;
 
-        if (code) {
+          const code = new URLSearchParams(window.location.search).get('code');
+          if (!code) throw new Error('No Supabase session found');
+
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
-        }
+          const { data: after } = await supabase.auth.getSession();
+          return after.session?.access_token;
+        };
 
-        const {
-          data: { session },
-          error: sessionError,
-        } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!session?.access_token) throw new Error('No Supabase session found');
+        const accessToken = await getAccessToken();
+        if (!accessToken) throw new Error('No Supabase session found');
 
         // Tell the backend to verify this Google identity, create/link the
         // local user, and set our own httpOnly cookie JWT pair.
         const res = await API.post('/users/auth/supabase/verify', {
-          accessToken: session.access_token,
+          accessToken,
         });
         if (!res.data?.success) throw new Error('Backend verification failed');
+
+        // Our own cookie session is now the source of truth. Supabase's
+        // transient session was only the transport for Google's identity —
+        // clear it so a later Google sign-in starts from a clean slate.
+        await supabase.auth.signOut().catch(() => {});
 
         const success = await refreshUser();
         if (success) {

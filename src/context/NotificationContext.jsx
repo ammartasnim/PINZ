@@ -25,7 +25,7 @@ const mergeNotifications = (existing, incoming) => {
 
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
@@ -33,28 +33,34 @@ export const NotificationProvider = ({ children }) => {
   // user from the handshake cookie; no client-side registration is needed.
   useEffect(() => {
     if (!user) {
-      setNotifications([]);
-      return;
+      const id = setTimeout(() => setNotifications([]), 0);
+      return () => clearTimeout(id);
     }
 
-    const socket = io(SOCKET_URL);
+    const socket = io(SOCKET_URL, { withCredentials: true });
 
     socket.on('new_notification', (notification) => {
       setNotifications((prev) => mergeNotifications(prev, [notification]));
+      setUnreadCount((c) => c + 1);
     });
 
     return () => socket.disconnect();
   }, [user]);
 
   // Initial fetch on mount
+  // Fetches the latest slice of the bell feed (server returns total + unread
+  // counts so the badge stays accurate even though the list is capped here).
   const fetchNotifications = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
 
-    setLoading(true);
     try {
-      const result = await notifApi.getMyNotifications();
+      const result = await notifApi.getMyNotifications({ limit: 20 });
       const list = result.data?.notifications || [];
       setNotifications((prev) => mergeNotifications(prev, list));
+      setUnreadCount(result.unread ?? 0);
     } catch (error) {
       console.error('Failed to fetch notifications:', error.message);
     } finally {
@@ -63,16 +69,19 @@ export const NotificationProvider = ({ children }) => {
   }, [user]);
 
   useEffect(() => {
-    fetchNotifications();
+    const id = setTimeout(() => fetchNotifications(), 0);
+    return () => clearTimeout(id);
   }, [fetchNotifications]);
 
   // Mark single notification as read
   const markAsRead = async (notifId) => {
     try {
       await notifApi.readNotification(notifId);
+      const wasUnread = notifications.find((n) => n.id === notifId && !n.is_read);
       setNotifications((prev) =>
         prev.map((n) => (n.id === notifId ? { ...n, is_read: true } : n))
       );
+      if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
     } catch (error) {
       console.error('Failed to mark notification as read:', error.message);
     }
@@ -83,6 +92,7 @@ export const NotificationProvider = ({ children }) => {
     try {
       await notifApi.readAllNotifications();
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      setUnreadCount(0);
     } catch (error) {
       console.error('Failed to mark all as read:', error.message);
     }
@@ -104,4 +114,5 @@ export const NotificationProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useNotifications = () => useContext(NotificationContext);

@@ -41,6 +41,7 @@ import AdminTags from './pages/admin/AdminTags';
 import AdminClients from './pages/admin/AdminClients';
 import AdminPayments from './pages/admin/AdminPayments';
 import AdminContacts from './pages/admin/AdminContacts';
+import AdminComments from './pages/admin/AdminComments';
 
 const MainLayout = () => (
   <div className="min-h-screen font-sans antialiased pb-16">
@@ -110,6 +111,8 @@ function App() {
                     <Route path="/admin/pins" element={<AdminPins />} />
                     <Route path="/admin/pins/create" element={<CreatePin />} />
                     <Route path="/admin/pins/:id/edit" element={<CreatePin />} />
+                    <Route path="/admin/pins/:id/comments" element={<AdminComments />} />
+                    <Route path="/admin/comments" element={<AdminComments />} />
                     <Route path="/admin/packs" element={<AdminPacks />} />
                     <Route path="/admin/tags" element={<AdminTags />} />
                     <Route path="/admin/clients" element={<AdminClients />} />

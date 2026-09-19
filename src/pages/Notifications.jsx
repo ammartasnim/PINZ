@@ -1,9 +1,13 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../context/NotificationContext';
+import Pagination from '../components/Pagination';
+import * as notifApi from '../api/notificationApi';
 import { goBackSafe } from '../utils/navigation';
 import tipImg from '../assets/Tip of the day.png';
 import settingsImg from '../assets/Additional Settings.png';
+
+const LIMIT = 20;
 
 const formatTimeAgo = (iso) => {
   if (!iso) return '';
@@ -19,11 +23,55 @@ const formatTimeAgo = (iso) => {
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const { notifications, unreadCount, loading, fetchNotifications, markAsRead, markAllAsRead } = useNotifications();
+  const { markAsRead, markAllAsRead } = useNotifications();
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    const fetch = async () => {
+      setLoading(true);
+      try {
+        const res = await notifApi.getMyNotifications({ page, limit: LIMIT });
+        setItems(res.data?.notifications || []);
+        setTotal(res.total || 0);
+        setUnread(res.unread ?? 0);
+        setTotalPages(res.totalPages || 1);
+      } catch {
+        // ignore — the empty state renders if the fetch fails
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, [page]);
+
+  // Re-syncs the page snapshot after a mark-as-read action; the bell list and
+  // badge in NotificationContext are updated separately by markAsRead/All.
+  const refreshPage = async () => {
+    try {
+      const res = await notifApi.getMyNotifications({ page, limit: LIMIT });
+      setItems(res.data?.notifications || []);
+      setTotal(res.total || 0);
+      setUnread(res.unread ?? 0);
+      setTotalPages(res.totalPages || 1);
+    } catch {
+      // keep the current snapshot
+    }
+  };
+
+  const handleMarkAsRead = async (notifId) => {
+    await markAsRead(notifId);
+    refreshPage();
+  };
+
+  const handleMarkAll = async () => {
+    await markAllAsRead();
+    refreshPage();
+  };
 
   return (
     <div
@@ -62,7 +110,7 @@ const Notifications = () => {
         .xp-notif-item {
           background: #f5f5f5;
           border: 1px solid #d4d0c8;
-          padding: 6px 8px;
+          padding: 3px 8px;
           border-radius: 2px;
           display: block;
           width: 100%;
@@ -119,13 +167,13 @@ const Notifications = () => {
               }}
             >
               <span>
-                {loading ? 'Loading...' : `${notifications.length} notification(s) · ${unreadCount} unread`}
+                {loading ? 'Loading...' : `${total} notification(s) · ${unread} unread`}
               </span>
               <span className="flex items-center gap-2">
-                {unreadCount > 0 && (
+                {unread > 0 && (
                   <button
                     type="button"
-                    onClick={markAllAsRead}
+                    onClick={handleMarkAll}
                     className="xp-pagination-btn"
                     style={{
                       fontFamily: "Tahoma, 'Segoe UI', sans-serif",
@@ -143,25 +191,30 @@ const Notifications = () => {
                 )}
                 <button
                   type="button"
-                  aria-label="Preferences"
                   title="Notification Preferences"
                   onClick={() => navigate('/notifications/preferences')}
                   style={{
-                    all: 'unset',
+                    fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+                    fontSize: '11px',
+                    color: '#000000',
+                    background: '#ece9d8',
+                    border: '1px solid #aca899',
+                    padding: '2px 6px',
                     cursor: 'pointer',
+                    borderRadius: 0,
                     display: 'inline-flex',
                     alignItems: 'center',
-                    lineHeight: 0,
-                    marginTop: '-4px',
-                    marginRight: '4px',
+                    gap: 4,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   <img
                     src={settingsImg}
                     alt=""
-                    className="h-6 w-6"
+                    className="h-4 w-4"
                     style={{ display: 'block' }}
                   />
+                  Options
                 </button>
               </span>
             </div>
@@ -174,31 +227,25 @@ const Notifications = () => {
                 <div style={{ textAlign: 'center', padding: '32px 0', fontSize: '12px', color: '#444' }}>
                   Loading notifications...
                 </div>
-              ) : notifications.length === 0 ? (
+              ) : items.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '32px 0', fontSize: '12px', color: '#444' }}>
                   No notifications.
                 </div>
               ) : (
-                <div className="flex flex-col gap-1.5">
-                  {notifications.map((n) => (
+                <div className="flex flex-col gap-1">
+                  {items.map((n) => (
                     <div
                       key={n.id}
                       className={`xp-notif-item ${n.is_read ? '' : 'unread'}`}
                     >
                       <div className="flex justify-between items-start gap-2">
-                        <p className="m-0 text-xs" style={{ color: '#000000' }}>
+                        <p className="m-0 text-xs leading-tight" style={{ color: '#000000' }}>
                           {n.message || n.title}
                         </p>
                         {!n.is_read && (
                           <span
                             className="shrink-0"
-                            style={{
-                              fontSize: '10px',
-                              color: '#7f6000',
-                              background: '#fff3cd',
-                              border: '1px solid #d9c53a',
-                              padding: '1px 4px',
-                            }}
+                            style={{ fontSize: '10px', color: '#7f6000', fontWeight: 'bold', lineHeight: '12px', alignSelf: 'flex-start' }}
                           >
                             New
                           </span>
@@ -211,15 +258,15 @@ const Notifications = () => {
                         {!n.is_read && (
                           <button
                             type="button"
-                            onClick={() => markAsRead(n.id)}
+                            onClick={() => handleMarkAsRead(n.id)}
                             style={{
-                              background: 'transparent',
-                              border: 'none',
+                              fontFamily: "Tahoma, 'Segoe UI', sans-serif",
+                              fontSize: '10px',
+                              color: '#000000',
+                              background: '#ece9d8',
+                              border: '1px solid #aca899',
+                              padding: '1px 8px',
                               cursor: 'pointer',
-                              padding: 0,
-                              fontSize: '11px',
-                              color: '#0050ee',
-                              textDecoration: 'underline',
                               borderRadius: 0,
                             }}
                           >
@@ -232,6 +279,12 @@ const Notifications = () => {
                 </div>
               )}
             </div>
+
+            {!loading && totalPages > 1 && (
+              <div className="mt-2">
+                <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
           </div>
         </div>
       </div>

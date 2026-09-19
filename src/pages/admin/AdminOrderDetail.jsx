@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import * as orderApi from '../../api/orderApi';
 import * as paymentApi from '../../api/paymentApi';
@@ -13,8 +13,7 @@ const AdminOrderDetail = () => {
   const [toast, setToast] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('CASH');
 
-  const fetchData = () => {
-    setLoading(true);
+  const fetchData = useCallback(() => {
     Promise.all([
       orderApi.getSingleOrder(id),
       paymentApi.getPaymentByOrder(id).catch(() => null),
@@ -25,9 +24,9 @@ const AdminOrderDetail = () => {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  };
+  }, [id]);
 
-  useEffect(() => { fetchData(); }, [id]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleStatusChange = (newStatus) => {
     orderApi.updateOrderStatus(id, newStatus)

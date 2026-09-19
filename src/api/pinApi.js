@@ -4,10 +4,11 @@ import API from './axios';
 //  PINS
 // ═══════════════════════════════════════════════════════════════════
 
-// Public: Fetch all active pins inventory
+// Public: Fetch all active pins inventory (paginated)
 export const getAllPins = async (params = {}) => {
   const response = await API.get('/pins', { params });
-  return response.data; // Shape: { status: 'success', data: [ { id, label, price }, ... ] }
+  // Shape: { status:'success', results, total, page, limit, totalPages, data: [...] }
+  return response.data;
 };
 
 // Public: Fetch a single detailed pin profile
@@ -20,7 +21,8 @@ export const getPinDetails = async (pinId) => {
 // Error 404: Pack not found
 export const getPinsByPack = async (packId) => {
   const response = await API.get(`/pins/pack/${packId}`);
-  return response.data; // Shape: { status: 'success', data: [ { id, label, price }, ... ] }
+  // Shape: { status:'success', results: N, data: [ { id, label, price }, ... ] }
+  return response.data;
 };
 
 // Admin Protected: Create a new pin in the catalog
@@ -84,10 +86,12 @@ export const togglePinFavorite = async (pinId) => {
   return response.data; // Shape: { status: 'success', message: '...', data: { isFavorited } }
 };
 
-// Protected: Get all pins in the current user's wishlist
-export const getMyFavorites = async () => {
-  const response = await API.get('/favorites/mine');
-  return response.data; // Shape: { status: 'success', results: N, data: { pins: [...] } }
+// Protected: Get pins in the current user's wishlist.
+// Pass { page, limit } for the paginated list page; omit them to get every
+// favorited pin back (legacy shape, used by heart-state seeders).
+export const getMyFavorites = async (params = {}) => {
+  const response = await API.get('/favorites/mine', { params });
+  return response.data; // Shape: { status, results, total?, page?, limit?, totalPages?, data: { pins: [...] } }
 };
 
 // ═══════════════════════════════════════════════════════════════════

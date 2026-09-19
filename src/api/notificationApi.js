@@ -4,10 +4,10 @@ import API from './axios';
 //  NOTIFICATIONS
 // ═══════════════════════════════════════════════════════════════════
 
-// Protected: Get current user's notification feed
-export const getMyNotifications = async () => {
-  const response = await API.get('/notifications');
-  return response.data; // Shape: { status: 'success', results: N, data: { notifications: [...] } }
+// Protected: Get current user's notification feed (paginated, newest first)
+export const getMyNotifications = async ({ page = 1, limit = 20 } = {}) => {
+  const response = await API.get('/notifications', { params: { page, limit } });
+  return response.data; // Shape: { status, results, total, unread, page, limit, totalPages, data: { notifications: [...] } }
 };
 
 // Protected: Mark a single notification as read

@@ -14,7 +14,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const response = await API.get('/users/me');
         setUser(response.data.data);
-      } catch (error) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }) => {
       const response = await API.get('/users/me');
       setUser(response.data.data);
       return true;
-    } catch (error) {
+    } catch {
       setUser(null);
       return false;
     }
@@ -113,4 +113,5 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

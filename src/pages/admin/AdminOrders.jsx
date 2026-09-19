@@ -17,7 +17,6 @@ const AdminOrders = () => {
   const [toast, setToast] = useState(null);
 
   const fetchOrders = (p, status, source) => {
-    setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (status) params.order_status = status;
     if (source) params.order_source = source;
@@ -52,17 +51,9 @@ const AdminOrders = () => {
   };
 
   const handleFilterChange = (setter, value) => {
+    setLoading(true);
     setter(value);
     setPage(1);
-  };
-
-  const orderStatusClass = (s) => {
-    switch (s) {
-      case 'DELIVERED': return 'st-delivered';
-      case 'CONFIRMED': return 'st-confirmed';
-      case 'CANCELLED': return 'st-cancelled';
-      default: return 'st-pending';
-    }
   };
 
   const paymentStatusClass = (s) => {
@@ -165,7 +156,7 @@ const AdminOrders = () => {
         )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setLoading(true); setPage(p); }} />
 
       {toast && (
         <XPToast

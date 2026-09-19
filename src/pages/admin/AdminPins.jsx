@@ -10,6 +10,7 @@ const LIMIT = 20;
 const AdminPins = () => {
   const [pins, setPins] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -17,10 +18,9 @@ const AdminPins = () => {
   const [search, setSearch] = useState('');
   const [searchDraft, setSearchDraft] = useState('');
 
-  const applySearch = () => { setSearch(searchDraft.trim()); setPage(1); };
+  const applySearch = () => { setLoading(true); setError(false); setSearch(searchDraft.trim()); setPage(1); };
 
   const fetchPins = (p, isPublic, q) => {
-    setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (isPublic !== '') params.is_public = isPublic;
     if (q) params.search = q;
@@ -29,8 +29,9 @@ const AdminPins = () => {
         setPins(res.data || []);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
+        setError(false);
       })
-      .catch(() => {})
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   };
 
@@ -40,16 +41,29 @@ const AdminPins = () => {
     if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
     deletePin(pinId)
       .then(() => fetchPins(page, publicFilter, search))
-      .catch(() => {});
+      .catch(() => setError(true));
   };
 
   if (loading) return <div className="xp-loading">Loading pins...</div>;
+
+  if (error) {
+    return (
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', fontSize: '12px', color: '#444' }}>
+          <p style={{ margin: '0 0 8px' }}>Failed to load pins.</p>
+          <button type="button" className="xp-btn-sm" onClick={() => { setError(false); setLoading(true); fetchPins(page, publicFilter, search); }}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Filter toolbar */}
       <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <select value={publicFilter} onChange={(e) => { setPublicFilter(e.target.value); setPage(1); }} className="xp-select">
+        <select value={publicFilter} onChange={(e) => { setLoading(true); setError(false); setPublicFilter(e.target.value); setPage(1); }} className="xp-select">
           <option value="">All</option>
           <option value="true">Public</option>
           <option value="false">Custom</option>
@@ -85,7 +99,7 @@ const AdminPins = () => {
                 <th>Price</th>
                 <th>Type</th>
                 <th>Pack</th>
-                <th>Actions</th>
+                <th style={{ width: '1%', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -112,9 +126,12 @@ const AdminPins = () => {
                     </span>
                   </td>
                   <td style={{ fontSize: '10px', color: '#555' }}>{pin.pack_name || '-'}</td>
-                  <td>
+                  <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
                     <div className="flex gap-1">
                       <Link to={`/admin/pins/${pin.id}/edit`} className="xp-btn-sm">Edit</Link>
+                      {pin.is_public && (
+                        <Link to={`/admin/pins/${pin.id}/comments`} className="xp-btn-sm">Comments</Link>
+                      )}
                       <button onClick={() => handleDelete(pin.id, pin.label)} className="xp-btn-sm">Delete</button>
                     </div>
                   </td>
@@ -125,7 +142,7 @@ const AdminPins = () => {
         )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setLoading(true); setPage(p); }} />
     </div>
   );
 };

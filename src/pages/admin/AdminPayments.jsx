@@ -15,7 +15,6 @@ const AdminPayments = () => {
   const [statusFilter, setStatusFilter] = useState('');
 
   const fetchPayments = (p, status) => {
-    setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (status) params.payment_status = status;
     getAllPaymentsAdmin(params)
@@ -52,7 +51,7 @@ const AdminPayments = () => {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Filter toolbar */}
       <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="xp-select">
+        <select value={statusFilter} onChange={(e) => { setLoading(true); setStatusFilter(e.target.value); setPage(1); }} className="xp-select">
           <option value="">All statuses</option>
           <option value="PENDING">PENDING</option>
           <option value="PAID">PAID</option>
@@ -122,7 +121,7 @@ const AdminPayments = () => {
         )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setLoading(true); setPage(p); }} />
     </div>
   );
 };

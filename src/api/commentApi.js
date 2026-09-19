@@ -8,12 +8,12 @@ export const addComment = async (pinId, content) => {
   return response.data; // Shape: { status: 'success', data: { id, pin_id, user_id, content, is_verified_purchase, created_at } }
 };
 
-// Public: Fetch all comments for a pin
-// Returns comments sorted newest first with username and verified purchase info
+// Public: Fetch paginated comments for a pin (newest first, with username and verified purchase info)
+// Accepts { page, limit }; returns total, totalPages alongside data
 // Error 404: Pin not found
-export const getCommentsByPin = async (pinId) => {
-  const response = await API.get(`/pins/${pinId}/comments`);
-  return response.data; // Shape: { status: 'success', results: N, data: [ { id, content, is_verified_purchase, created_at, user_id, username }, ... ] }
+export const getCommentsByPin = async (pinId, params = {}) => {
+  const response = await API.get(`/pins/${pinId}/comments`, { params });
+  return response.data; // Shape: { status: 'success', results, total, page, limit, totalPages, data: [ { id, content, is_verified_purchase, created_at, user_id, username }, ... ] }
 };
 
 // Public: Fetch a single comment by ID
@@ -30,6 +30,13 @@ export const getCommentById = async (commentId) => {
 export const getMyComments = async () => {
   const response = await API.get(`/comments/history`);
   return response.data; // Shape: { status: 'success', results: N, data: [ { id, content, is_verified_purchase, created_at, pin_id, pin_label, pin_thumbnail }, ... ] }
+};
+
+// Admin Protected: Fetch all comments across the site (paginated)
+// Error 403: Not an admin
+export const getAllComments = async (params = {}) => {
+  const response = await API.get(`/comments/admin/all`, { params });
+  return response.data; // Shape: { status: 'success', results, total, page, limit, totalPages, data: [ { id, content, is_verified_purchase, created_at, user_id, username, pin_id, pin_label, pin_thumbnail }, ... ] }
 };
 
 // Protected: Edit a comment (author-only)

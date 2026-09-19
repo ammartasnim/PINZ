@@ -5,7 +5,19 @@ import { goBackSafe } from '../utils/navigation';
 const OrderConfirmation = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { order, payment, paymentInstructions, paymentMethod } = state || {};
+
+  // `state` is the primary source; a hard refresh loses it, so fall back to
+  // the copy Checkout stored in sessionStorage before navigating here.
+  let restored = state || null;
+  if (!restored) {
+    try {
+      const saved = sessionStorage.getItem('pinz_last_order');
+      if (saved) restored = JSON.parse(saved);
+    } catch {
+      restored = null;
+    }
+  }
+  const { order, paymentInstructions, paymentMethod } = restored || {};
 
   if (!order) {
     return (

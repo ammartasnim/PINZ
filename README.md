@@ -1,16 +1,60 @@
-# React + Vite
+# PINZ — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The Windows-XP-styled storefront web client for PINZ, built with React 19 + Vite.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** + **Vite 8** (rolldown)
+- **react-router-dom 7** — routing (client SPA; the server renders nothing)
+- **Axios** — data layer against the Express API (`src/api/`)
+- **supabase-js** — OAuth sign-in (Google / GitHub) via `src/lib/supabase.js`
+- **socket.io-client** — live in-app notifications (bell) from the backend
+- **xp.css** + **Tailwind CSS 4** — the XP "window chrome" look layered over utility styling
+- **eslint** (`eslint-plugin-react-hooks` v7 incl. `purity` / `set-state-in-effect`)
 
-## React Compiler
+## Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev
+```
 
-## Expanding the ESLint configuration
+The app expects the backend at `http://localhost:5000` (see `VITE_API_BASE_URL`).
+It is a client-side app — routes other than `/` depend on the backend for auth,
+catalog, cart, checkout, and notifications.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Environment Variables
+
+Create a `.env` in this folder (copy the values from an existing working `.env`):
+
+| Variable                    | Required | Default                          |
+| --------------------------- | -------- | -------------------------------- |
+| `VITE_API_BASE_URL`         | no       | `http://localhost:5000/api`      |
+| `VITE_SUPABASE_URL`         | for OAuth| —                                |
+| `VITE_SUPABASE_ANON_KEY`    | for OAuth| —                                |
+
+`.env` is gitignored.
+
+## Scripts
+
+| Command          | Description                               |
+| ---------------- | ----------------------------------------- |
+| `npm run dev`    | Start the dev server (HMR)                |
+| `npm run build`  | Production build into `dist/`             |
+| `npm run preview`| Serve the production build locally        |
+| `npm run lint`   | ESLint over `src/` (target: 0 problems)   |
+
+## Project Structure
+
+- `src/api/` — typed HTTP clients for every backend resource (`pinApi`, `cartApi`, `orderApi`, …)
+- `src/context/` — React contexts: `AuthContext`, `CartContext`, `AudioContext`, `NotificationContext`
+- `src/pages/` — route-level screens, incl. `src/pages/admin/` for the admin back-office
+- `src/components/` — shared UI (`Navbar`, `TabButton`, `PinCard`, `LocationSelector`, …)
+- `src/assets/` — the XP icon sprite / sound assets used by the desktop chrome
+- `src/lib/` — supabase client, sound helpers, utilities
+
+## Database
+
+Schema and migrations live in `../backend/scripts/migrations/`
+(`001_base_schema.sql` rebuilds an empty DB from scratch). See
+`../audit-checklist.txt` for the verified full schema and architecture notes.

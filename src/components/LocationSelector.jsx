@@ -33,6 +33,23 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
   const userInteractedRef = useRef(false);
   const lastHandledAddressRef = useRef('');
 
+  // Latest-value refs for the props the debounce callback reads. Checkout etc.
+  // pass inline arrows for onChange / onAutoDetect — a fresh identity every
+  // parent render — so putting them in effect deps would tear down the pending
+  // 400ms debounce on every re-render and the auto-detect would silently never
+  // fire. Refs keep the callback current without rescheduling the timer.
+  // Refreshed in an effect below (not during render, per the react-hooks rules).
+  const onChangeRef = useRef(onChange);
+  const onAutoDetectRef = useRef(onAutoDetect);
+  const gouvernoratRef = useRef(gouvernorat);
+  const delegationRef = useRef(delegation);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onAutoDetectRef.current = onAutoDetect;
+    gouvernoratRef.current = gouvernorat;
+    delegationRef.current = delegation;
+  });
+
   const filteredGovs = governorates.filter((g) =>
     !govSearch || g.toLowerCase().includes(govSearch.toLowerCase())
   );
@@ -78,9 +95,11 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
     return () => cancelAnimationFrame(id);
   }, [delOpen]);
 
-  // Clear any stale delegation search when the governorate changes
+  // Clear any stale delegation search when the governorate changes. Deferred one
+  // microtask so the reset isn't a synchronous setState during the effect.
   useEffect(() => {
-    setDelSearch('');
+    const id = setTimeout(() => setDelSearch(''), 0);
+    return () => clearTimeout(id);
   }, [gouvernorat]);
 
   // watch the address prop and auto-detect after 400ms debounce
@@ -98,16 +117,19 @@ const LocationSelector = ({ gouvernorat, delegation, onChange, address = '', sho
     debounceRef.current = setTimeout(() => {
       if (userInteractedRef.current) return;
       const detected = detectLocationFromAddress(address);
-      if (detected && (detected.gouvernorat !== gouvernorat || detected.delegation !== delegation)) {
-        onChange('gouvernorat', detected.gouvernorat);
-        onChange('delegation', detected.delegation);
+      if (
+        detected &&
+        (detected.gouvernorat !== gouvernoratRef.current || detected.delegation !== delegationRef.current)
+      ) {
+        onChangeRef.current('gouvernorat', detected.gouvernorat);
+        onChangeRef.current('delegation', detected.delegation);
         setAutoDetected(true);
-        if (onAutoDetect) onAutoDetect();
+        if (onAutoDetectRef.current) onAutoDetectRef.current();
       }
     }, 400);
 
     return () => clearTimeout(debounceRef.current);
-  }, [address, gouvernorat, delegation, onChange, showAutoDetect, onAutoDetect]);
+  }, [address, showAutoDetect]);
 
 
 

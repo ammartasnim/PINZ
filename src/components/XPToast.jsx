@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAudio } from '../context/AudioContext';
 
@@ -10,14 +10,24 @@ export const XPToast = ({ title = "Notification", message, onClose, duration = 4
     play('notify');
   }, [play]);
 
+  // Keep the latest onClose in a ref: parents pass a fresh inline arrow every
+  // render, and if that identity went into the effect deps the timer would be
+  // torn down + rescheduled on EVERY parent render, so the toast could never
+  // auto-close. The ref keeps the timer independent of re-renders — refreshes
+  // after the effect (not during render, per the react-hooks rules).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (duration) {
       const timer = setTimeout(() => {
-        onClose();
+        onCloseRef.current();
       }, duration);
       return () => clearTimeout(timer);
     }
-  }, [duration, onClose]);
+  }, [duration]);
 
   return createPortal(
     <div className="xp-scope fixed bottom-10 right-2 z-50">

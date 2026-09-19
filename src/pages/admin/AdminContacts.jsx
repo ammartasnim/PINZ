@@ -15,7 +15,6 @@ const AdminContacts = () => {
   const [replyMsg, setReplyMsg] = useState('');
 
   const fetchContacts = (p, status) => {
-    setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (status) params.status = status;
     getAllContacts(params)
@@ -51,7 +50,7 @@ const AdminContacts = () => {
       setReplyModal(null);
       setReplyMsg('');
       fetchContacts(page, statusFilter);
-    } catch {}
+    } catch { /* reply send failed — keep the modal open so the message isn't lost */ }
   };
 
   const statusClass = (s) => {
@@ -69,7 +68,7 @@ const AdminContacts = () => {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Filter toolbar */}
       <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
-        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="xp-select">
+        <select value={statusFilter} onChange={(e) => { setLoading(true); setStatusFilter(e.target.value); setPage(1); }} className="xp-select">
           <option value="">All</option>
           <option value="UNREAD">Unread</option>
           <option value="READ">Read</option>
@@ -115,7 +114,7 @@ const AdminContacts = () => {
         )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setLoading(true); setPage(p); }} />
 
       {/* Reply dialog */}
       {replyModal && (

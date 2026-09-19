@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PinCard from '../components/PinCard';
+import Pagination from '../components/Pagination';
 import * as pinApi from '../api/pinApi';
 import { goBackSafe } from '../utils/navigation';
 import { useCart } from '../context/CartContext';
 import XPToast from '../components/XPToast';
 import favIcon from '../assets/Internet Hearts.png';
 
+const LIMIT = 20;
+
 const Favorites = () => {
   const navigate = useNavigate();
   const [pins, setPins] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [likedIds, setLikedIds] = useState(() => new Set());
@@ -17,23 +23,27 @@ const Favorites = () => {
 
   useEffect(() => {
     const fetch = async () => {
+      setLoading(true);
       try {
-        const res = await pinApi.getMyFavorites();
+        const res = await pinApi.getMyFavorites({ page, limit: LIMIT });
         setPins(res.data?.pins || []);
-      } catch (err) {
+        setTotal(res.total || 0);
+        setTotalPages(res.totalPages || 1);
+      } catch {
         setToast({ title: 'Error', message: 'Failed to load wishlist.', variant: 'error' });
       } finally {
         setLoading(false);
       }
     };
     fetch();
-  }, []);
+  }, [page]);
 
   const handleRemove = async (pin) => {
     const pinId = pin.id ?? pin;
     try {
       await pinApi.togglePinFavorite(pinId);
       setPins((prev) => prev.filter((p) => p.id !== pinId));
+      setTotal((t) => Math.max(0, t - 1));
     } catch (err) {
       console.error('Failed to remove from wishlist:', err.message);
     }
@@ -164,7 +174,7 @@ const Favorites = () => {
               }}
             >
               <span>Saved Items</span>
-              <span>{pins.length} pin(s)</span>
+              <span>{total} pin(s)</span>
             </div>
 
             <div 
@@ -200,6 +210,12 @@ const Favorites = () => {
                       />
                     </div>
                   ))}
+                </div>
+              )}
+
+              {!loading && totalPages > 1 && (
+                <div className="mt-2">
+                  <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
                 </div>
               )}
             </div>

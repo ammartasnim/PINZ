@@ -31,12 +31,14 @@ import tagsIcon from '../assets/Indexing Service.png';
 import paymentsIcon from '../assets/Success.png';
 import aboutIcon from '../assets/Information.png';
 import powerIcon from '../assets/Power.png';
+import contactImg from '../assets/contact.png';
 
 // ── Taskbar "windows": routes that share a single tab ────────────────────────
 // Order matters: more specific prefixes must come before generic ones.
 const WINDOW_GROUPS = [
   { test: (p) => p.startsWith('/admin/orders'), key: 'admin-orders', label: 'Orders', icon: ordersIcon },
   { test: (p) => p.startsWith('/admin/pins'), key: 'admin-pins', label: 'Pins', icon: pinsIcon },
+  { test: (p) => p.startsWith('/admin/comments'), key: 'admin-comments', label: 'Comments', icon: contactImg },
   { test: (p) => p === '/admin', key: 'admin-dashboard', label: 'Dashboard', icon: dashboardIcon },
   { test: (p) => p.startsWith('/admin/packs'), key: 'admin-packs', label: 'Packs', icon: packsIcon },
   { test: (p) => p.startsWith('/admin/tags'), key: 'admin-tags', label: 'Tags', icon: tagsIcon },
@@ -60,6 +62,31 @@ const WINDOW_GROUPS = [
 
 // Landing ('/') and Home ('/home') are the desktop itself — they never get a tab.
 const resolveWindow = (pathname) => WINDOW_GROUPS.find((g) => g.test(pathname)) || null;
+
+// Relative-time label re-rendered on a timer. Deliberately avoids calling
+// Date.now during render: the label is (re)computed inside timer callbacks so
+// react-hooks' purity + set-state-in-effect rules are both satisfied.
+const TimeAgo = ({ iso }) => {
+  const [label, setLabel] = useState('');
+  useEffect(() => {
+    const fmt = (now) => {
+      if (!iso) return '';
+      const diff = now - new Date(iso).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      return `${days}d ago`;
+    };
+    // defer the first tick so the initial setState isn't synchronous-in-effect
+    const first = setTimeout(() => setLabel(fmt(Date.now())), 0);
+    const tick = setInterval(() => setLabel(fmt(Date.now())), 60000);
+    return () => { clearTimeout(first); clearInterval(tick); };
+  }, [iso]);
+  return <span className="xp-balloon-time text-[9px] text-gray-500 mt-0.5 font-normal">{label}</span>;
+};
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -127,7 +154,6 @@ const Navbar = () => {
     const suppressed = skipNextOpenRef.current;
     skipNextOpenRef.current = false;
     const win = resolveWindow(location.pathname);
-    console.log('[TABDEBUG] route change →', location.pathname, '| window:', win?.key ?? 'none', suppressed ? '(suppressed)' : ''); // DEBUG — remove after confirming fix
     if (!win || suppressed) return;
     commitTabs([
       ...stackRef.current.filter((t) => t.key !== win.key),
@@ -164,7 +190,6 @@ const Navbar = () => {
   // If it was the focused window, focus the most recently opened one that is
   // STILL open — a closed window can never be focused again.
   const closeTab = (key) => {
-    console.log('[TABDEBUG] closeTab →', key, '| stack before:', stackRef.current.map((t) => t.key).join(', ')); // DEBUG — remove after confirming fix
     const next = stackRef.current.filter((t) => t.key !== key);
     if (next.length === stackRef.current.length) return;
     commitTabs(next);
@@ -188,6 +213,13 @@ const Navbar = () => {
     }
   };
 
+  // Native listeners below subscribe once; route them through a ref so they
+  // always call the latest closeTab without resubscribing every render.
+  const closeTabRef = useRef(closeTab);
+  useEffect(() => {
+    closeTabRef.current = closeTab;
+  });
+
   const closeStart = () => setStartOpen(false);
 
   // Native capture-phase listener, independent of React's synthetic events.
@@ -202,8 +234,7 @@ const Navbar = () => {
       e.preventDefault();
       e.stopPropagation();
       const key = el.getAttribute('data-tab-close');
-      console.log('[TABDEBUG] native guardian × →', key); // DEBUG — remove after confirming fix
-      closeTab(key);
+      closeTabRef.current(key);
     };
     document.addEventListener('click', onDocClick, { capture: true });
     return () => document.removeEventListener('click', onDocClick, { capture: true });
@@ -222,23 +253,11 @@ const Navbar = () => {
       if (!key) return; // no window/tab for this route → let the button's own onClick run
       e.preventDefault();
       e.stopPropagation();
-      closeTab(key);
+      closeTabRef.current(key);
     };
     document.addEventListener('click', onDocClick, { capture: true });
     return () => document.removeEventListener('click', onDocClick, { capture: true });
   }, []);
-
-  const formatTimeAgo = (iso) => {
-    if (!iso) return '';
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
-  };
 
   const handleNotificationClick = async (notif) => {
     if (!notif.is_read) {
@@ -577,6 +596,10 @@ const Navbar = () => {
                         <img src={pinsIcon} alt="" className="w-4 h-4 object-contain" />
                         <span>Pins</span>
                       </Link>
+                      <Link to="/admin/comments" onClick={closeStart} className="xp-sm-item">
+                        <img src={contactImg} alt="" className="w-4 h-4 object-contain" />
+                        <span>Comments</span>
+                      </Link>
                       <Link to="/admin/packs" onClick={closeStart} className="xp-sm-item">
                         <img src={packsIcon} alt="" className="w-4 h-4 object-contain" />
                         <span>Packs</span>
@@ -648,7 +671,6 @@ const Navbar = () => {
               e.preventDefault();
               e.stopPropagation();
               const key = closeEl.getAttribute('data-tab-close');
-              console.log('[TABDEBUG] guardian × →', key); // DEBUG — remove after confirming fix
               closeTab(key);
             }
           }}
@@ -747,7 +769,7 @@ const Navbar = () => {
                               {n.message || n.title}
                             </div>
                             <div className="xp-balloon-time text-[9px] text-gray-500 mt-0.5 font-normal">
-                              {formatTimeAgo(n.created_at)}
+                              <TimeAgo iso={n.created_at} />
                             </div>
                           </button>
                         ))

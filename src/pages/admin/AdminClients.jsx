@@ -16,7 +16,6 @@ const AdminClients = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchUsers = (p, role) => {
-    setLoading(true);
     const params = { page: p, limit: LIMIT };
     if (role) params.role = role;
     getAllUsersAdmin(params)
@@ -75,7 +74,7 @@ const AdminClients = () => {
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Filter toolbar */}
       <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }} className="xp-select">
+        <select value={roleFilter} onChange={(e) => { setLoading(true); setRoleFilter(e.target.value); setPage(1); }} className="xp-select">
           <option value="">All Roles</option>
           <option value="CLIENT">Client</option>
           <option value="GUEST">Guest</option>
@@ -127,7 +126,7 @@ const AdminClients = () => {
         )}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setLoading(true); setPage(p); }} />
 
       {/* Edit / Convert dialog */}
       {editUser && (

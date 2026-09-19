@@ -49,7 +49,7 @@ const CreatePin = () => {
       }).catch(() => navigate('/admin/pins'));
       getTagsByPin(id).then((res) => setSelectedTags((res.data || []).map((t) => t.id))).catch(() => {});
     }
-  }, [id, isEdit]);
+  }, [id, isEdit, navigate]);
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -96,7 +96,7 @@ const CreatePin = () => {
       setTags((prev) => [...prev, newTag]);
       setSelectedTags((prev) => [...prev, newTag.id]);
       setTagSearch('');
-    } catch {}
+    } catch { /* tag creation failed — user can retry */ }
     setCreatingTag(false);
   };
 

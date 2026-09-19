@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
 import startupBg from '../assets/startup background.jpg';
@@ -13,7 +13,6 @@ const Landing = () => {
   const { user, loading, logout } = useAuth();
   const { play } = useAudio();
   const navigate = useNavigate();
-  const location = useLocation();
   const [clicked, setClicked] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [shuttingDown, setShuttingDown] = useState(false);
@@ -22,6 +21,8 @@ const Landing = () => {
     return JSON.parse(localStorage.getItem('pinz_known_accounts') || '[]');
   });
 
+  const shutdownTimersRef = useRef([]);
+
   const removeAccount = (account) => {
     const next = knownAccounts.filter((a) => a !== account);
     setKnownAccounts(next);
@@ -29,13 +30,21 @@ const Landing = () => {
   };
 
   useEffect(() => {
-    // Only bounce to Home on a genuine initial load (location.key === 'default').
-    // Client-side navigations to '/' (e.g. logout from the taskbar) must stay on
-    // the boot screen instead of being bounced straight back to /home.
-    if (!loading && user && location.key === 'default') {
+    // A restored session (page reload / direct visit while logged in) should
+    // land straight on the desktop. Logged-out visitors stay on the boot
+    // screen — logout() clears the session BEFORE navigating to '/', so the
+    // shutdown flow itself is never bounced back to /home.
+    if (!loading && user) {
       navigate('/home', { replace: true });
     }
-  }, [user, loading, navigate, location.key]);
+  }, [user, loading, navigate]);
+
+  useEffect(() => {
+    return () => {
+      shutdownTimersRef.current.forEach((t) => clearTimeout(t));
+      shutdownTimersRef.current = [];
+    };
+  }, []);
 
   if (loading || user) {
     return (
@@ -63,11 +72,11 @@ const Landing = () => {
               setShowShutdownContent(true);
               play('shutdown');
               logout();
-              setTimeout(() => setShowShutdownContent(false), 3000);
-              setTimeout(() => {
+              shutdownTimersRef.current.push(setTimeout(() => setShowShutdownContent(false), 3000));
+              shutdownTimersRef.current.push(setTimeout(() => {
                 setShuttingDown(false);
                 setClicked(false);
-              }, 5000);
+              }, 5000));
             }
           }}
           onMouseEnter={() => setHovered(true)}

@@ -6,6 +6,17 @@ import XPToast from '../components/XPToast';
 const LS_KEY = 'pinz_cart';
 const CartContext = createContext(null);
 
+// Dedupe by pin_id, preferring the server copy for items that exist there
+// and keeping any local (un-synced) leftovers visible.
+const mergeCartItems = (serverItems, localItems) => {
+  const byId = new Map();
+  for (const item of serverItems) byId.set(item.pin_id, item);
+  for (const item of localItems) {
+    if (!byId.has(item.pin_id)) byId.set(item.pin_id, item);
+  }
+  return Array.from(byId.values());
+};
+
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -14,19 +25,26 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     if (!user) {
-      const stored = localStorage.getItem(LS_KEY);
-      setCartItems(stored ? JSON.parse(stored) : []);
-      return;
+      const id = setTimeout(() => {
+        const stored = localStorage.getItem(LS_KEY);
+        setCartItems(stored ? JSON.parse(stored) : []);
+      }, 0);
+      return () => clearTimeout(id);
     }
 
     const loadBackendCart = async () => {
+      // Migration: push any locally saved (pre-login) items to the backend.
+      // Items that fail stay in LS and are merged back into view below so a
+      // transient network/backend error never silently empties the cart.
+      let leftover = [];
       const stored = localStorage.getItem(LS_KEY);
       if (stored) {
         const localItems = JSON.parse(stored);
         const failedItems = [];
         for (const item of localItems) {
-          try { await cartApi.addItemToCart(item.pin_id, item.quantity); } catch (e) { failedItems.push(item); }
+          try { await cartApi.addItemToCart(item.pin_id, item.quantity); } catch { failedItems.push(item); }
         }
+        leftover = failedItems;
         if (failedItems.length > 0) {
           localStorage.setItem(LS_KEY, JSON.stringify(failedItems));
         } else {
@@ -37,9 +55,13 @@ export const CartProvider = ({ children }) => {
       setLoading(true);
       try {
         const result = await cartApi.fetchCart();
-        setCartItems(result.data?.items || []);
+        // Merge server items + anything that couldn't be migrated yet, so no
+        // line item disappears mid-availability.
+        setCartItems(mergeCartItems(result.data?.items || [], leftover));
       } catch (error) {
         console.error('Failed to load cart:', error.message);
+        // Fall back to the saved local items rather than an empty cart.
+        setCartItems(leftover);
       } finally {
         setLoading(false);
       }
@@ -149,6 +171,7 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // Retry the sync on the next user change / remount.
   const refreshCart = async () => {
     try {
       const result = await cartApi.fetchCart();
@@ -164,8 +187,17 @@ export const CartProvider = ({ children }) => {
     return Math.floor(totalQty / 2) * 5 + (totalQty % 2) * 3;
   };
 
-  const cartCount = useMemo(() => getCartCount(), [cartItems]);
-  const cartTotal = useMemo(() => getCartTotal(), [cartItems]);
+  const cartCount = useMemo(
+    () => cartItems.reduce((acc, i) => acc + i.quantity, 0),
+    [cartItems]
+  );
+  const cartTotal = useMemo(
+    () => {
+      const totalQty = cartItems.reduce((acc, i) => acc + i.quantity, 0);
+      return Math.floor(totalQty / 2) * 5 + (totalQty % 2) * 3;
+    },
+    [cartItems]
+  );
 
   return (
     <CartContext.Provider
@@ -197,4 +229,5 @@ export const CartProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => useContext(CartContext);

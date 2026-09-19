@@ -64,7 +64,8 @@ const Checkout = () => {
   });
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const id = setTimeout(() => {
       setForm((prev) => ({
         ...prev,
         customerName: user.full_name || user.username || '',
@@ -75,7 +76,8 @@ const Checkout = () => {
         gouvernorat: user.gouvernorat || '',
         delegation: user.delegation || '',
       }));
-    }
+    }, 0);
+    return () => clearTimeout(id);
   }, [user]);
 
   const shippingFee = getShippingFee(form.deliveryMethod);
@@ -130,6 +132,17 @@ const Checkout = () => {
 
       const res = await orderApi.createOrder(payload);
       const { order, payment, paymentInstructions } = res.data;
+
+      // Persist the confirmation payload so a hard refresh on the confirmation
+      // page doesn't blank it — navigate `state` alone dies with the tab.
+      try {
+        sessionStorage.setItem(
+          'pinz_last_order',
+          JSON.stringify({ order, payment, paymentInstructions, paymentMethod: form.paymentMethod })
+        );
+      } catch {
+        // storage quota / privacy mode — confirmation still works from state
+      }
 
       await clearCart();
 

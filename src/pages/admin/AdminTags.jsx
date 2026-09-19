@@ -8,7 +8,6 @@ const AdminTags = () => {
   const [search, setSearch] = useState('');
 
   const fetchTags = () => {
-    setLoading(true);
     getAllTags()
       .then((res) => setTags(res.data || []))
       .catch(() => {})
@@ -24,7 +23,7 @@ const AdminTags = () => {
       await createTag(newName.trim());
       setNewName('');
       fetchTags();
-    } catch {}
+    } catch { /* tag creation failed — user can retry */ }
   };
 
   const handleDelete = (id, name) => {
@@ -54,10 +53,10 @@ const AdminTags = () => {
             );
           }
           return (
-            <div className="flex flex-col gap-1">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
               {filtered.map((tag) => (
-                <div key={tag.id} className="xp-list-item flex items-center justify-between" style={{ maxWidth: '28rem' }}>
-                  <span className="font-medium" style={{ fontSize: '11px' }}>{tag.name}</span>
+                <div key={tag.id} className="xp-list-item flex items-center justify-between" style={{ minWidth: 0 }}>
+                  <span className="font-medium truncate" style={{ fontSize: '11px' }}>{tag.name}</span>
                   <button onClick={() => handleDelete(tag.id, tag.name)} className="xp-btn-sm">Delete</button>
                 </div>
               ))}

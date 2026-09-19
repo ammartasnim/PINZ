@@ -21,7 +21,6 @@ const AdminPacks = () => {
   const [addingPins, setAddingPins] = useState(false);
 
   const fetchPacks = () => {
-    setLoading(true);
     getAllPacks()
       .then((res) => setPacks(res.data || []))
       .catch(() => {})
@@ -74,7 +73,7 @@ const AdminPacks = () => {
       }
       resetForm();
       fetchPacks();
-    } catch {}
+    } catch { /* pack save failed — form stays open so the user can retry */ }
   };
 
   const handleDelete = (id, name) => {
@@ -101,7 +100,7 @@ const AdminPacks = () => {
     try {
       const res = await getAllPinsAdmin({ limit: 999 });
       setAllPins(res.data || []);
-    } catch {}
+    } catch { /* could not load the pin list for assignment */ }
   };
 
   const handleAssignPins = async () => {
@@ -115,7 +114,7 @@ const AdminPacks = () => {
       const res = await getPinsByPack(viewPack.id);
       setPackPins(res.data || []);
       fetchPacks();
-    } catch {}
+    } catch { /* assign failed — nothing changed */ }
     setAddingPins(false);
   };
 
@@ -130,7 +129,7 @@ const AdminPacks = () => {
       await updatePin(pinId, { pack_id: null });
       setPackPins((prev) => prev.filter((p) => p.id !== pinId));
       fetchPacks();
-    } catch {}
+    } catch { /* remove from pack failed */ }
   };
 
   const removeBtnStyle = {
@@ -196,19 +195,19 @@ const AdminPacks = () => {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
             {packs.map((pack) => (
-              <div key={pack.id} className="xp-card">
+              <div key={pack.id} className="xp-card" style={{ padding: '3px 6px' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px' }}>
                   <div className="font-medium" style={{ fontSize: '11px' }}>{pack.name}</div>
                   {pack.coverImg && (
                     <img src={pack.coverImg} alt={pack.name}
-                      style={{ width: '40px', height: '40px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
+                      style={{ width: '32px', height: '32px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
                   )}
                 </div>
                 {pack.description && (
                   <p style={{ fontSize: '10px', color: '#555', margin: '2px 0 0' }}>{pack.description}</p>
                 )}
-                <p style={{ fontSize: '10px', color: '#555', margin: '4px 0 0' }}>{pack.pins_count || 0} pins</p>
-                <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
+                <p style={{ fontSize: '10px', color: '#555', margin: '2px 0 0' }}>{pack.pins_count || 0} pins</p>
+                <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
                   <button onClick={() => handleViewPack(pack)} className="xp-btn-sm">View</button>
                   <button onClick={() => handleEdit(pack)} className="xp-btn-sm">Edit</button>
                   <button onClick={() => handleDelete(pack.id, pack.name)} className="xp-btn-sm">Delete</button>

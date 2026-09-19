@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import * as pinApi from '../api/pinApi';
 import * as commentApi from '../api/commentApi';
@@ -6,6 +6,7 @@ import { goBackSafe } from '../utils/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import XPToast from '../components/XPToast';
+import Pagination from '../components/Pagination';
 import heartsImg from '../assets/Hearts.png';
 import favoritesImg from '../assets/Favorites.png';
 import cartImg from '../assets/cart.png';
@@ -14,6 +15,7 @@ import pinIcon from '../assets/pin icon.png';
 const PinDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const COMMENT_LIMIT = 10;
   const [pin, setPin] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
@@ -21,12 +23,28 @@ const PinDetails = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [tags, setTags] = useState([]);
   const [comments, setComments] = useState([]);
+  const [commentPage, setCommentPage] = useState(1);
+  const [commentTotal, setCommentTotal] = useState(0);
+  const [commentTotalPages, setCommentTotalPages] = useState(1);
   const [commentText, setCommentText] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const { user } = useAuth();
   const { addToCart } = useCart();
+
+  const loadComments = useCallback(async (page = 1) => {
+    try {
+      const res = await commentApi.getCommentsByPin(id, { page, limit: COMMENT_LIMIT });
+      setComments(res.data || []);
+      setCommentTotal(res.total ?? 0);
+      setCommentTotalPages(res.totalPages || 1);
+    } catch {
+      setComments([]);
+      setCommentTotal(0);
+      setCommentTotalPages(1);
+    }
+  }, [id]);
 
   useEffect(() => {
     const fetch = async () => {
@@ -46,9 +64,6 @@ const PinDetails = () => {
         pinApi.getTagsByPin(id).then((res) => {
           setTags(res.data || []);
         }).catch(() => {});
-        commentApi.getCommentsByPin(id).then((res) => {
-          setComments(res.data || []);
-        }).catch(() => setComments([]));
       } catch {
         setToast({ title: 'Error', message: 'Pin not found.', variant: 'error' });
       } finally {
@@ -57,6 +72,26 @@ const PinDetails = () => {
     };
     fetch();
   }, [id, user]);
+
+  useEffect(() => {
+    let active = true;
+    commentApi.getCommentsByPin(id, { page: commentPage, limit: COMMENT_LIMIT })
+      .then((res) => {
+        if (!active) return;
+        setComments(res.data || []);
+        setCommentTotal(res.total ?? 0);
+        setCommentTotalPages(res.totalPages || 1);
+      })
+      .catch(() => {
+        if (!active) return;
+        setComments([]);
+        setCommentTotal(0);
+        setCommentTotalPages(1);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, commentPage]);
 
   const handleLike = async () => {
     if (!user) return;
@@ -92,12 +127,15 @@ const PinDetails = () => {
     if (!content) return;
     setCommentSubmitting(true);
     try {
-      const res = await commentApi.addComment(id, content);
-      setComments((prev) => [{ ...res.data, username: user.username }, ...prev]);
+      await commentApi.addComment(id, content);
+      setCommentPage(1);
+      await loadComments(1);
       setCommentText('');
       setToast({ title: 'Comment', message: 'Comment posted.', variant: 'success' });
     } catch (err) {
-      setToast({ title: 'Error', message: err.response?.data?.message || 'Could not post comment.', variant: 'error' });
+      const data = err.response?.data;
+      const errMsg = data?.reason ? `${data.message} — ${data.reason}` : data?.message || 'Could not post comment.';
+      setToast({ title: 'Comment rejected', message: errMsg, variant: 'error' });
     } finally {
       setCommentSubmitting(false);
     }
@@ -123,7 +161,9 @@ const PinDetails = () => {
       handleEditCancel();
       setToast({ title: 'Comment', message: 'Comment updated.', variant: 'success' });
     } catch (err) {
-      setToast({ title: 'Error', message: err.response?.data?.message || 'Could not update comment.', variant: 'error' });
+      const data = err.response?.data;
+      const errMsg = data?.reason ? `${data.message} — ${data.reason}` : data?.message || 'Could not update comment.';
+      setToast({ title: 'Comment rejected', message: errMsg, variant: 'error' });
     } finally {
       setCommentSubmitting(false);
     }
@@ -134,6 +174,12 @@ const PinDetails = () => {
     try {
       await commentApi.deleteComment(c.id);
       setComments((prev) => prev.filter((x) => x.id !== c.id));
+      const nextTotal = Math.max(0, commentTotal - 1);
+      setCommentTotal(nextTotal);
+      setCommentTotalPages(Math.max(1, Math.ceil(nextTotal / COMMENT_LIMIT)));
+      if (comments.length === 1 && commentPage > 1) {
+        setCommentPage(commentPage - 1);
+      }
       setToast({ title: 'Comment', message: 'Comment deleted.', variant: 'success' });
     } catch (err) {
       setToast({ title: 'Error', message: err.response?.data?.message || 'Could not delete comment.', variant: 'error' });
@@ -223,16 +269,34 @@ const PinDetails = () => {
           background: #b8c4cf;
         }
 
-        /* Small link-like action buttons on comment rows */
-        .comment-action {
+        /* XP Small Button for comment edit/delete */
+        .xp-btn-sm {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          height: 20px;
+          gap: 4px;
           font-family: Tahoma, 'Segoe UI', sans-serif !important;
           font-size: 10px !important;
-          color: #0000aa !important;
-          background: none;
-          border: none;
-          padding: 0;
+          font-weight: normal !important;
+          color: #000000 !important;
+          background: linear-gradient(180deg, #ffffff, #ecebe5 86%, #d8d0c4);
+          border: 1px solid #003c74;
+          border-radius: 0;
+          padding: 0 8px !important;
+          min-width: unset !important;
+          min-height: unset !important;
           cursor: pointer;
-          text-decoration: underline;
+          text-decoration: none;
+          box-shadow: none;
+        }
+        .xp-btn-sm:hover:not(:disabled) {
+          box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+        }
+        /* Edit-row buttons share an equal, compact footprint */
+        .xp-btn-sm-eq {
+          width: 52px;
         }
       `}</style>
 
@@ -242,7 +306,16 @@ const PinDetails = () => {
           transformOrigin: 'center center',
         }}
       >
-        <div className="window" style={{ width: '42rem' }}>
+        <div
+          className="window"
+          style={{
+            width: '42rem',
+            maxHeight: 'calc((100dvh - 6rem) / 1.5)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
           <div className="title-bar">
             <div className="title-bar-text flex items-center gap-1">
               <img src={pinIcon} alt="" className="h-4 w-4" />{pin.label}
@@ -254,11 +327,11 @@ const PinDetails = () => {
             </div>
           </div>
 
-          <div className="window-body">
+          <div className="window-body xp-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
             {/* Main Content Area */}
             <div className="grid grid-cols-2 gap-4">
               {/* Left Column: Image Container */}
-              <div className="w-56 h-56 flex items-center justify-center overflow-hidden bg-white border border-gray-400">
+              <div className="w-60 min-h-60 self-stretch flex items-center justify-center overflow-hidden bg-white border border-gray-400">
                 {pin.thumbnail ? (
                   <img 
                     src={pin.thumbnail} 
@@ -354,7 +427,7 @@ const PinDetails = () => {
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #d4d0c8' }}>
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold" style={{ color: '#0a246a' }}>
-                  Comments ({comments.length})
+                  Comments ({commentTotal})
                 </span>
                 <div className="flex-1" style={{ borderTop: '1px solid #d4d0c8' }} />
               </div>
@@ -382,7 +455,7 @@ const PinDetails = () => {
                     <button
                       type="button"
                       onClick={handleAddComment}
-                      className="xp-button"
+                      className="xp-btn-sm"
                       disabled={commentSubmitting || !commentText.trim()}
                     >
                       Post
@@ -398,7 +471,7 @@ const PinDetails = () => {
                 )}
               </div>
 
-              <div className="xp-scroll flex flex-col" style={{ maxHeight: '11rem', overflowY: 'auto', paddingRight: '2px' }}>
+              <div className="xp-scroll flex flex-col" style={{ paddingRight: '2px' }}>
                 {comments.length === 0 ? (
                   <p className="text-[11px]" style={{ color: '#808080' }}>
                     No comments yet — be the first!
@@ -413,8 +486,8 @@ const PinDetails = () => {
                     return (
                       <div
                         key={c.id}
-                        className="py-1.5"
-                        style={{ borderBottom: '1px solid #ece9d8' }}
+                        className="py-2 px-2"
+                        style={{ borderBottom: '1px solid #ece9d8', background: '#ffffff', borderRadius: '2px' }}
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -436,12 +509,12 @@ const PinDetails = () => {
                           {(canEdit || canDelete) && (
                             <div className="flex items-center gap-2 ml-2">
                               {canEdit && (
-                                <button type="button" className="comment-action" onClick={() => handleEditStart(c)}>
+                                <button type="button" className="xp-btn-sm" onClick={() => handleEditStart(c)}>
                                   Edit
                                 </button>
                               )}
                               {canDelete && (
-                                <button type="button" className="comment-action" onClick={() => handleDeleteComment(c)}>
+                                <button type="button" className="xp-btn-sm" onClick={() => handleDeleteComment(c)}>
                                   Delete
                                 </button>
                               )}
@@ -461,19 +534,21 @@ const PinDetails = () => {
                               }}
                               maxLength={500}
                               disabled={commentSubmitting}
-                              className="flex-1 px-1 py-0.5 text-xs"
+                              className="flex-1 px-1 text-xs"
                               style={{
                                 fontFamily: "Tahoma, 'Segoe UI', sans-serif",
                                 border: '1px solid #7f9db9',
                                 background: '#ffffff',
                                 color: '#000000',
                                 outline: 'none',
+                                height: '20px',
+                                boxSizing: 'border-box',
                               }}
                             />
-                            <button type="button" className="xp-button" onClick={handleEditSave} disabled={commentSubmitting || !editText.trim()}>
+                            <button type="button" className="xp-btn-sm xp-btn-sm-eq" onClick={handleEditSave} disabled={commentSubmitting || !editText.trim()}>
                               Save
                             </button>
-                            <button type="button" className="comment-action" onClick={handleEditCancel}>
+                            <button type="button" className="xp-btn-sm xp-btn-sm-eq" onClick={handleEditCancel}>
                               Cancel
                             </button>
                           </div>
@@ -487,6 +562,8 @@ const PinDetails = () => {
                   })
                 )}
               </div>
+
+              <Pagination page={commentPage} totalPages={commentTotalPages} onPageChange={setCommentPage} />
             </div>
           </div>
         </div>

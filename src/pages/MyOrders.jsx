@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as orderApi from '../api/orderApi';
+import Pagination from '../components/Pagination';
 import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
 import ordersIcon from '../assets/My Computer.png';
@@ -51,19 +52,6 @@ const MyOrders = () => {
     }
   };
 
-  const pages = [];
-  const start = Math.max(1, page - 2);
-  const end = Math.min(totalPages, page + 2);
-  if (start > 1) {
-    pages.push(1);
-    if (start > 2) pages.push('...');
-  }
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < totalPages) {
-    if (end < totalPages - 1) pages.push('...');
-    pages.push(totalPages);
-  }
-
   return (
     <div
       className="xp-scope"
@@ -109,31 +97,6 @@ const MyOrders = () => {
         .xp-order-item:hover {
           background: #e1e8f5;
           border-color: #316ac5;
-        }
-
-        .xp-pagination {
-          display: flex;
-          justify-content: center;
-          gap: 4px;
-        }
-        .xp-pagination button {
-          font-family: Tahoma, 'Segoe UI', sans-serif !important;
-          font-size: 11px !important;
-          font-weight: normal !important;
-          color: #000000 !important;
-          background: #ece9d8;
-          border: 1px solid #aca899;
-          padding: 2px 8px;
-          cursor: pointer;
-          border-radius: 0;
-        }
-        .xp-pagination button:hover:not(:disabled) {
-          background: #e1e8f5;
-          border-color: #316ac5;
-        }
-        .xp-pagination button:disabled {
-          color: #808080 !important;
-          cursor: default;
         }
       `}</style>
 
@@ -219,28 +182,7 @@ const MyOrders = () => {
 
             {!loading && totalPages > 1 && (
               <div className="mt-2">
-                <div className="xp-pagination">
-                  <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1}>
-                    « Prev
-                  </button>
-                  {pages.map((p, i) =>
-                    p === '...' ? (
-                      <span key={`ellipsis-${i}`} className="self-center text-xs" style={{ color: '#444' }}>...</span>
-                    ) : (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPage(p)}
-                        style={p === page ? { background: '#316ac5', color: '#ffffff !important' } : undefined}
-                      >
-                        {p}
-                      </button>
-                    )
-                  )}
-                  <button type="button" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
-                    Next »
-                  </button>
-                </div>
+                <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
               </div>
             )}
           </div>
