@@ -78,14 +78,47 @@ const validateRefreshToken = async (rawToken) => {
   return { decoded, tokenRow };
 };
 
-// Rotation: invalidate the old token row, issue a brand new one.
-// Called every time /auth/refresh succeeds.
+// Rotation: invalidate the old token row and issue a brand new one — atomically.
+// Called every time /auth/refresh succeeds. The conditional
+// `AND revoked_at IS NULL` turns a concurrent double-rotation of the same token
+// into a 'reused_token' signal (the second caller finds nothing to revoke),
+// which the controller treats as token theft and nukes every session.
 const rotateRefreshToken = async (oldTokenRow, userId) => {
-  await pool.query(
-    `UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-    [oldTokenRow.id]
-  );
-  return issueRefreshToken(userId);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const revokeRes = await client.query(
+      `UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP
+       WHERE id = $1 AND revoked_at IS NULL
+       RETURNING id;`,
+      [oldTokenRow.id]
+    );
+    if (revokeRes.rows.length === 0) {
+      throw new Error('reused_token');
+    }
+
+    const rawToken = jwt.sign(
+      { id: userId },
+      process.env.JWT_REFRESH_SECRET,
+      { expiresIn: `${REFRESH_TOKEN_EXPIRY_DAYS}d`, jwtid: crypto.randomBytes(16).toString('hex') }
+    );
+    const tokenHash = hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+
+    await client.query(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3);`,
+      [userId, tokenHash, expiresAt]
+    );
+
+    await client.query('COMMIT');
+    return rawToken;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 // If reuse is detected, the safest response is to revoke ALL of that user's

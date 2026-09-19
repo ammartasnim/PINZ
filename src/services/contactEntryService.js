@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { toPositiveId, clampInt } = require('../utils/validation');
 
 // 1. Submit a contact form entry (userId is optional)
 const createEntry = async (name, email, subject, message, userId = null) => {
@@ -13,6 +14,8 @@ const createEntry = async (name, email, subject, message, userId = null) => {
 
 // 2. Get all contact messages (Admin dashboard feed)
 const fetchAllEntries = async ({ page = 1, limit = 20, status } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
   const offset = (page - 1) * limit;
   const values = [];
   let paramCount = 0;
@@ -39,8 +42,11 @@ const fetchAllEntries = async ({ page = 1, limit = 20, status } = {}) => {
 
 // 3. Get single entry by ID
 const fetchEntryById = async (id) => {
+  // Non-numeric ids are treated as "not found" → 404, not a 500.
+  const parsedId = toPositiveId(id);
+  if (!parsedId) return null;
   const query = `SELECT * FROM contact_entries WHERE id = $1;`;
-  const result = await pool.query(query, [id]);
+  const result = await pool.query(query, [parsedId]);
   return result.rows[0];
 };
 

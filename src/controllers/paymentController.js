@@ -19,20 +19,41 @@ const assertOrderAccess = async (req, res, orderId) => {
   return order;
 };
 
+// Payment method must match the delivery method, identical to the checkout
+// rules: Rapid Poste is pre-paid (D17 only); the others accept cash or D17.
+const isPaymentMethodAllowed = (deliveryMethod, method) => {
+  if (deliveryMethod === 'RAPID_POSTE') return method === 'D17_MANUAL';
+  if (deliveryMethod === 'DELIVERY_SERVICE' || deliveryMethod === 'HAND_TO_HAND') {
+    return method === 'CASH' || method === 'D17_MANUAL';
+  }
+  return false;
+};
+
 // POST /api/payments  (called right after an order is created, before checkout)
 const initiatePayment = async (req, res) => {
   try {
-    const { orderId, amount, method } = req.body;
+    const { orderId, method } = req.body;
 
-    if (!orderId || !amount || !method) {
+    if (!orderId || !method) {
       return res.status(400).json({
         status: 'fail',
-        message: 'orderId, amount, and method are required.'
+        message: 'orderId and method are required.'
       });
     }
 
     const order = await assertOrderAccess(req, res, orderId);
     if (!order) return;
+
+    // The amount is always derived from the server-computed order total; a
+    // client-supplied amount is ignored so it can never understate what is owed.
+    const amount = order.total;
+
+    if (!isPaymentMethodAllowed(order.delivery_method, method)) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'The selected payment method is not valid for this order\'s delivery method.'
+      });
+    }
 
     // Guard against creating a duplicate payment row for the same order
     const existing = await paymentService.fetchPaymentByOrderId(orderId);
@@ -118,8 +139,8 @@ const approveManualPayment = async (req, res) => {
       return res.status(409).json({ status: 'fail', message: 'This payment has already been approved.' });
     }
 
-    await paymentService.updatePaymentStatus(orderId, 'PAID', 'MANUAL_D17_VERIFIED');
-    const updatedOrder = await orderService.updateStatus(orderId, 'CONFIRMED');
+    // Payment → PAID and order → CONFIRMED are applied in one transaction.
+    const { updatedOrder } = await paymentService.approveManualPaymentAndConfirm(orderId);
 
     if (updatedOrder.user_id) {
       await notificationService.createNotification(

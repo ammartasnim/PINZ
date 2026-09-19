@@ -6,6 +6,7 @@ const fs = require('fs');
 
 const orderController = require('../controllers/orderController');
 const { authenticate, optionalAuth, restrictTo } = require('../middleware/auth');
+const { submitLimiter } = require('../middleware/rateLimit');
 
 // ── MULTER SETUP FOR CUSTOM PIN IMAGES ──────────────────────────────────────
 // Custom pins (admin-created orders) isolate their images in uploads/custom/,
@@ -21,7 +22,7 @@ const customPinStorage = multer.diskStorage({
 const uploadCustomPinImages = multer({ storage: customPinStorage });
 
 // ── CUSTOMER ACCESSIBLE ENDPOINTS ──────────────────────────────────────────
-router.post('/checkout', optionalAuth, orderController.checkout);
+router.post('/checkout', optionalAuth, submitLimiter, orderController.checkout);
 router.get('/mine', authenticate, orderController.getMyOrders);
 router.get('/:id', authenticate, orderController.getSingleOrder);
 

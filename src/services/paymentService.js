@@ -1,5 +1,6 @@
 // src/services/paymentService.js
 const pool = require('../config/db');
+const { clampInt } = require('../utils/validation');
 
 // ── DB METHODS (your originals, unchanged except the dead-code cleanup) ──────
 
@@ -49,8 +50,50 @@ const updatePaymentStatus = async (orderId, status, reference = null) => {
   return result.rows[0];
 };
 
+// 4b. Admin approves a D17 transfer: mark the payment PAID AND confirm the
+// order atomically. Either both persist or neither does — no half-state if the
+// second UPDATE fails. Throws with code 'NOT_PENDING' if no payable row.
+const approveManualPaymentAndConfirm = async (orderId) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const paymentRes = await client.query(
+      `UPDATE payments
+       SET payment_status = 'PAID',
+           reference = COALESCE('MANUAL_D17_VERIFIED', reference),
+           payment_date = CASE WHEN payment_status != 'PAID' THEN CURRENT_TIMESTAMP ELSE payment_date END
+       WHERE order_id = $1 AND payment_status != 'PAID'
+       RETURNING *;`,
+      [orderId]
+    );
+    const payment = paymentRes.rows[0];
+    if (!payment) {
+      const error = new Error('No pending payment found for this order.');
+      error.code = 'NOT_PENDING';
+      throw error;
+    }
+
+    const orderRes = await client.query(
+      `UPDATE orders SET order_status = 'CONFIRMED' WHERE id = $1 RETURNING *;`,
+      [orderId]
+    );
+    const updatedOrder = orderRes.rows[0];
+
+    await client.query('COMMIT');
+    return { payment, updatedOrder };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 // Admin: Fetch all payments with order info
 const fetchAllPayments = async ({ page = 1, limit = 20, payment_status } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
   const offset = (page - 1) * limit;
   const conditions = [];
   const values = [];
@@ -83,5 +126,6 @@ module.exports = {
   fetchPaymentByOrderId,
   saveProofImage,
   updatePaymentStatus,
+  approveManualPaymentAndConfirm,
   fetchAllPayments,
 };

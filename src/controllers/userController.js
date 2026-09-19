@@ -14,17 +14,17 @@ const accessCookieOptions = {
   maxAge: 15 * 60 * 1000, // 15 minutes
 };
  
-// Refresh token: long-lived, only ever sent to the refresh endpoint.
-// Scoping the `path` means the browser won't attach this cookie on every
-// single API call — only when hitting /api/users/refresh — which limits
-// exposure if any other endpoint is ever compromised by something like
+// Refresh token: long-lived, only ever sent to the refresh/logout endpoints.
+// Scoping the `path` to /api/users means the browser won't attach this cookie
+// on every single API call — only when hitting refresh or logout — which
+// limits exposure if any other endpoint is ever compromised by something like
 // a malicious script making requests (CSRF-adjacent defense in depth).
 const refreshCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days, matches REFRESH_TOKEN_EXPIRY_DAYS
-  path: '/api/users/refresh',
+  path: '/api/users',
 };
  
 // Helper so login and refresh both issue tokens the same way
@@ -103,7 +103,7 @@ const refresh = async (req, res) => {
       }
  
       res.clearCookie('token', { path: '/' });
-      res.clearCookie('refreshToken', { path: '/api/users/refresh' });
+      res.clearCookie('refreshToken', { path: '/api/users' });
       return res.status(401).json({
         status: 'fail',
         message: 'Session expired or invalid. Please log in again.'
@@ -150,7 +150,7 @@ const logout = async (req, res) => {
   }
  
   res.clearCookie('token', { path: '/' });
-  res.clearCookie('refreshToken', { path: '/api/users/refresh' });
+  res.clearCookie('refreshToken', { path: '/api/users' });
  
   return res.status(200).json({
     status: 'success',
@@ -160,36 +160,9 @@ const logout = async (req, res) => {
 
 // ── REGISTER ──────────────────────────────────────────────────────────────────
 
-// const register = async (req, res) => {
-//   try {
-//     const { username, password, email, phone, secondary_phone, address } = req.body;
-
-//     if (!username || !password || !email) {
-//       return res.status(400).json({
-//         status: 'fail',
-//         message: 'Missing required fields: username, password, and email are mandatory.'
-//       });
-//     }
-
-//     // Duplicate checks before hitting the INSERT
-//     if (await userService.isEmailTaken(email)) {
-//       return res.status(409).json({ status: 'fail', message: 'Email is already registered.' });
-//     }
-//     if (await userService.isUsernameTaken(username)) {
-//       return res.status(409).json({ status: 'fail', message: 'Username is already taken.' });
-//     }
-
-//     const newUser = await userService.registerUser({ username, password, email, phone, secondary_phone, address });
-
-//     return res.status(201).json({ status: 'success', data: newUser });
-//   } catch (error) {
-//     console.error('Error inside register controller:', error.message);
-//     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
-//   }
-// };
 const register = async (req, res) => {
   try {
-    const { username, password, email, phone, secondary_phone, address } = req.body;
+    const { username, password, email, full_name, phone, secondary_phone, address } = req.body;
 
     if (!username || !password || !email) {
       return res.status(400).json({
@@ -206,7 +179,7 @@ const register = async (req, res) => {
       return res.status(409).json({ status: 'fail', message: 'Username is already taken.' });
     }
 
-    const newUser = await userService.registerUser({ username, password, email, phone, secondary_phone, address });
+    const newUser = await userService.registerUser({ username, password, email, full_name, phone, secondary_phone, address });
 
     // Notify the store inbox about the new account (fire-and-forget)
     emailService.sendNewAccountAlert(newUser);
@@ -224,60 +197,6 @@ const register = async (req, res) => {
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
 };
-
-// // ── LOGIN ─────────────────────────────────────────────────────────────────────
-
-// const login = async (req, res) => {
-//   try {
-//     // FIX: Destructure 'identifier' (which can handle either username or email input)
-//     const { identifier, password } = req.body;
-
-//     if (!identifier || !password) {
-//       return res.status(400).json({
-//         status: 'fail',
-//         message: 'Username/Email and password are required.'
-//       });
-//     }
-
-//     // Pass the identifier down to the updated service method
-//     const user = await userService.verifyUserCredentials(identifier, password);
-
-//     // Keep the message vague for security
-//     if (!user) {
-//       return res.status(401).json({
-//         status: 'fail',
-//         message: 'Invalid credentials provided.'
-//       });
-//     }
-
-//     // Sign a JWT with the user's details
-//     const token = jwt.sign(
-//       { id: user.id, role: user.role, username: user.username },
-//       process.env.JWT_SECRET ?? 'temporary_development_fallback_secret',
-//       { expiresIn: process.env.JWT_EXPIRES_IN ?? '7d' }
-//     );
-
-//     return res.status(200).json({
-//       status: 'success',
-//       token,
-//       data: user
-//     });
-//   } catch (error) {
-//     console.error('Error inside login controller:', error.message);
-//     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
-//   }
-// };
-
-// // ── LOGOUT ────────────────────────────────────────────────────────────────────
-// // JWT is stateless — logout is handled client-side by discarding the token.
-// // This endpoint exists as a clean contract for the frontend to call.
-
-// const logout = (req, res) => {
-//   return res.status(200).json({
-//     status: 'success',
-//     message: 'Logged out successfully. Please discard your token on the client.'
-//   });
-// };
 
 // ── GET OWN PROFILE ───────────────────────────────────────────────────────────
 
@@ -375,7 +294,7 @@ const deleteAccount = async (req, res) => {
     }
 
     res.clearCookie('token', { path: '/' });
-    res.clearCookie('refreshToken', { path: '/api/users/refresh' });
+    res.clearCookie('refreshToken', { path: '/api/users' });
 
     return res.status(200).json({
       status: 'success',

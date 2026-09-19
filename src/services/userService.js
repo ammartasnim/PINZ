@@ -2,6 +2,7 @@
 const pool = require('../config/db');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const { clampInt } = require('../utils/validation');
 
 const SALT_ROUNDS = 12;
 
@@ -9,7 +10,10 @@ const SALT_ROUNDS = 12;
 
 // Creates a new LOCAL user + seeds their NotificationPreference row atomically
 const registerUser = async (userData) => {
-  const { username, password, email, phone, secondary_phone, address, full_name } = userData;
+  const { username, password, phone, secondary_phone, address, full_name } = userData;
+  // Emails are stored normalized (trimmed + lowercase) so the same inbox can
+  // never be registered or logged into under two different casings.
+  const email = String(userData.email || '').trim().toLowerCase();
 
   // Hash the password before any DB interaction
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
@@ -60,7 +64,7 @@ const verifyUserCredentials = async (email, password) => {
   const query = `
     SELECT id, username, email, phone, secondary_phone, address, full_name, gouvernorat, delegation, role, auth_provider, password
     FROM users
-    WHERE email = $1 OR username = $1;
+    WHERE LOWER(email) = LOWER($1) OR username = $1;
   `;
   const result = await pool.query(query, [email]);
   const user = result.rows[0];
@@ -184,6 +188,8 @@ const fetchUserNotifications = async (id) => {
 // ── ADMIN: FETCH ALL USERS ─────────────────────────────────────────────────────
 
 const fetchAllUsers = async ({ page = 1, limit = 20, role } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
   const offset = (page - 1) * limit;
   const values = [];
   let paramCount = 0;
@@ -218,24 +224,30 @@ const findOrCreateGuestUser = async (customerName, customerEmail, customerNumber
     WHERE (email = $1 OR phone = $2) AND role = 'GUEST'
     LIMIT 1;
   `;
-  const existing = await pool.query(findQuery, [customerEmail, customerNumber]);
+  const existing = await pool.query(findQuery, [customerEmail || '', customerNumber]);
   if (existing.rows.length > 0) return existing.rows[0];
 
-  // Create new guest user
-  const username = `guest_${Date.now()}`;
+  // Create new guest user. The email (NOT NULL + UNIQUE) must be unique per
+  // guest — a bare '' would collide on the second phone-less guest and 500.
+  const stamp = Date.now();
+  const nonce = crypto.randomBytes(4).toString('hex');
+  const email = (customerEmail && customerEmail.trim())
+    ? customerEmail.trim()
+    : `guest_${stamp}_${nonce}@pinz.local`;
+  const username = `guest_${stamp}_${nonce}`;
   const guestQuery = `
     INSERT INTO users (username, email, phone, role, auth_provider)
     VALUES ($1, $2, $3, 'GUEST', 'LOCAL')
     RETURNING id, username, email, phone, role;
   `;
-  const result = await pool.query(guestQuery, [username, customerEmail, customerNumber]);
+  const result = await pool.query(guestQuery, [username, email, customerNumber]);
   return result.rows[0];
 };
 
 // ── DUPLICATE CHECKS (used during registration) ───────────────────────────────
 
 const isEmailTaken = async (email) => {
-  const result = await pool.query('SELECT id FROM users WHERE email = $1;', [email]);
+  const result = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1);', [email]);
   return result.rows.length > 0;
 };
 
@@ -288,9 +300,9 @@ const adminUpdateUser = async (id, userData) => {
 
 const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
-// Generate a random 6-digit numeric code
+// Generate a random 6-digit numeric code (CSPRNG, secure against guessing)
 const generateCode = () => {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 };
 
 // Hash a string with SHA-256 for token/code storage
@@ -334,7 +346,7 @@ const createResetToken = async (userId) => {
 // Find a user by email (returns id, username, email or null)
 const findUserByEmail = async (email) => {
   const result = await pool.query(
-    'SELECT id, username, email, auth_provider FROM users WHERE email = $1',
+    'SELECT id, username, email, auth_provider FROM users WHERE LOWER(email) = LOWER($1)',
     [email]
   );
   return result.rows[0] || null;

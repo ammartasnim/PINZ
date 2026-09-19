@@ -1,44 +1,10 @@
 const orderService = require('../services/orderService');
-const paymentService = require('../services/paymentService');
 const cartService = require('../services/cartService');
 const notificationService = require('../services/notificationService');
 const emailService = require('../services/emailService');
 const pool = require('../config/db'); // Required to pull client lists for global alerts
 
 // POST /api/orders/checkout
-// const checkout = async (req, res) => {
-//   try {
-//     const {
-//       customerName, customerNumber, customerSecondNum, customerEmail,
-//       deliveryMethod, shippingFee, deliveryAddress, gouvernorat, delegation,
-//       items, orderSource
-//     } = req.body;
-
-//     // Optional user ID context if client is authenticated
-//     const userId = req.user ? req.user.id : null;
-
-//     if (!customerName || !customerNumber || !customerEmail || !deliveryMethod || !deliveryAddress || !gouvernorat || !delegation || !items || items.length === 0) {
-//       return res.status(400).json({ status: 'fail', message: 'Missing mandatory shipping metadata or items details.' });
-//     }
-
-//     const orderPayload = {
-//       userId, customerName, customerNumber, customerSecondNum, customerEmail,
-//       deliveryMethod, shippingFee: shippingFee || 0, deliveryAddress, gouvernorat, delegation, orderSource
-//     };
-
-//     const completedOrder = await orderService.createOrder(orderPayload, items);
-
-//     // If logged in, automatically wipe their online cart clean post-purchase
-//     if (userId) {
-//       await cartService.clearCartContents(userId);
-//     }
-
-//     return res.status(201).json({ status: 'success', data: completedOrder });
-//   } catch (error) {
-//     console.error('Error in checkout controller:', error.message);
-//     return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
-//   }
-// };
 const checkout = async (req, res) => {
   try {
     const {
@@ -83,14 +49,11 @@ const checkout = async (req, res) => {
       orderSource
     };
 
-    // 2. Persist order structures inside the database
-    const completedOrder = await orderService.createOrder(orderPayload, items);
-
-    // 3. Initialize the corresponding payment tracker record automatically
-    const paymentRecord = await paymentService.createPayment(completedOrder.id, completedOrder.total, paymentMethod);
+    // 2. Persist order structures (order + payment) atomically in the database
+    const completedOrder = await orderService.createOrder(orderPayload, items, paymentMethod);
 
     // Notify the store inbox about the new website order (fire-and-forget)
-    emailService.sendNewOrderAlert({ ...completedOrder, payment: paymentRecord });
+    emailService.sendNewOrderAlert(completedOrder);
 
     // If logged in, automatically wipe their online cart clean post-purchase
     if (userId) {
@@ -111,14 +74,16 @@ const checkout = async (req, res) => {
       status: 'success',
       data: {
         order: completedOrder,
-        payment: paymentRecord,
+        payment: completedOrder.payment,
         redirectUrl,
         paymentInstructions
       }
     });
   } catch (error) {
     console.error('Error in checkout controller:', error.message);
-    return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
+    const statusCode = error.statusCode || 500;
+    const message = error.statusCode ? error.message : 'Internal server error.';
+    return res.status(statusCode).json({ status: 'error', message });
   }
 };
 
@@ -218,7 +183,9 @@ const changeStatus = async (req, res) => {
     return res.status(200).json({ status: 'success', data: updatedOrder });
   } catch (error) {
     console.error('Error in changeStatus controller:', error.message);
-    return res.status(500).json({ status: 'error', message: 'Internal server error.' });
+    const statusCode = error.statusCode || 500;
+    const message = error.statusCode ? error.message : 'Internal server error.';
+    return res.status(statusCode).json({ status: 'error', message });
   }
 };
 
@@ -277,7 +244,9 @@ const adminCreateOrder = async (req, res) => {
     return res.status(201).json({ status: 'success', data: completedOrder });
   } catch (error) {
     console.error('Error in adminCreateOrder controller:', error.message);
-    return res.status(500).json({ status: 'error', message: error.message || 'Internal server error.' });
+    const statusCode = error.statusCode || 500;
+    const message = error.statusCode ? error.message : 'Internal server error.';
+    return res.status(statusCode).json({ status: 'error', message });
   }
 };
 

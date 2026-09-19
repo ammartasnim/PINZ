@@ -1,20 +1,28 @@
 const express = require('express');
-const router = express.Router({ mergeParams: true }); // mergeParams lets us read :pinId from parent routers!
 
 const commentController = require('../controllers/commentController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, restrictTo } = require('../middleware/auth');
 
-// ── NESTED PIN ROUTES (/api/pins/:pinId/comments) ───────────────────────────
-router.post('/', authenticate, commentController.addComment);
-router.get('/', commentController.getCommentsByPin);
+// ── NESTED PIN ROUTER (/api/pins/:pinId/comments) ───────────────────────────
+// mergeParams lets this router read :pinId from the parent mount.
+const nestedCommentRoutes = express.Router({ mergeParams: true });
+
+nestedCommentRoutes.post('/', authenticate, commentController.addComment);
+nestedCommentRoutes.get('/', commentController.getCommentsByPin);
+
+// ── FLAT ROUTER (/api/comments) ─────────────────────────────────────────────
+const commentRoutes = express.Router();
 
 // ── USER OWN COMMENTS HISTORY ───────────────────────────────────────────────
 // Securely grabs history for the currently logged-in authenticated user
-router.get('/history', authenticate, commentController.getMyComments);
+commentRoutes.get('/history', authenticate, commentController.getMyComments);
+
+// ── ADMIN: ALL COMMENTS ACROSS THE SITE (paginated) ─────────────────────────
+commentRoutes.get('/admin/all', authenticate, restrictTo('ADMIN'), commentController.getAllComments);
 
 // ── INDIVIDUAL ROUTING (/api/comments/:id) ───────────────────────────────────
-router.get('/:id', commentController.getCommentById);
-router.patch('/:id', authenticate, commentController.editComment);
-router.delete('/:id', authenticate, commentController.deleteComment);
+commentRoutes.get('/:id', commentController.getCommentById);
+commentRoutes.patch('/:id', authenticate, commentController.editComment);
+commentRoutes.delete('/:id', authenticate, commentController.deleteComment);
 
-module.exports = router;
+module.exports = { commentRoutes, nestedCommentRoutes };

@@ -1,15 +1,20 @@
 const pool = require('../config/db');
 
-// Helper: Find or create a cart for the logged-in user
+// Helper: Find or create a cart for the logged-in user.
+// INSERT … ON CONFLICT DO NOTHING eliminates the classic SELECT→INSERT race
+// where two concurrent requests for a cart-less user both INSERT and the
+// second dies on the user_id UNIQUE constraint.
 const getOrCreateCartId = async (userId) => {
-  // Check if cart exists
-  const existingCart = await pool.query('SELECT id FROM carts WHERE user_id = $1;', [userId]);
-  if (existingCart.rows.length > 0) {
-    return existingCart.rows[0].id;
-  }
-  // Create fresh cart if it doesn't exist
-  const newCart = await pool.query('INSERT INTO carts (user_id) VALUES ($1) RETURNING id;', [userId]);
-  return newCart.rows[0].id;
+  const insertRes = await pool.query(
+    `INSERT INTO carts (user_id) VALUES ($1)
+     ON CONFLICT (user_id) DO NOTHING
+     RETURNING id;`,
+    [userId]
+  );
+  if (insertRes.rows.length > 0) return insertRes.rows[0].id;
+
+  const existing = await pool.query('SELECT id FROM carts WHERE user_id = $1;', [userId]);
+  return existing.rows[0].id;
 };
 
 // 1. Fetch complete cart data with pin details

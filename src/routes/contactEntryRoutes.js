@@ -3,9 +3,10 @@ const router = express.Router();
 
 const contactController = require('../controllers/contactEntryController');
 const { authenticate, optionalAuth, restrictTo } = require('../middleware/auth');
+const { submitLimiter } = require('../middleware/rateLimit');
 
 // ── PUBLIC ACTIONS ──────────────────────────────────────────────────────────
-router.post('/', optionalAuth, contactController.submitContact);
+router.post('/', optionalAuth, submitLimiter, contactController.submitContact);
 
 // ── ADMIN CONTROL ACTIONS (Protected) ───────────────────────────────────────
 router.use(authenticate, restrictTo('ADMIN'));

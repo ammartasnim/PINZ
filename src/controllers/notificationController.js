@@ -1,15 +1,23 @@
 const notificationService = require('../services/notificationService');
 
-// 1. Fetch historical feed for the logged-in user
+// 1. Fetch historical feed for the logged-in user (paginated, newest first)
 const getMyNotifications = async (req, res) => {
   try {
     const userId = req.user.id; // Retreived from your auth middleware
-    const notifications = await notificationService.getUserNotifications(userId);
-    
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+
+    const { rows, total, unread } = await notificationService.getUserNotifications(userId, { page, limit });
+
     return res.status(200).json({
       status: 'success',
-      results: notifications.length,
-      data: { notifications }
+      results: rows.length,
+      total,
+      unread,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      data: { notifications: rows }
     });
   } catch (error) {
     console.error('Error in getMyNotifications controller:', error.message);

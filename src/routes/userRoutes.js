@@ -2,16 +2,17 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
+const { loginLimiter, authLimiter } = require('../middleware/rateLimit');
 
 const { authenticate, restrictTo } = require('../middleware/auth');
 
 // ── PUBLIC ROUTES (No token required) ────────────────────────────────────────
 router.post('/register', userController.register);
-router.post('/login',    userController.login);
+router.post('/login',    loginLimiter, userController.login);
 router.post('/refresh',  userController.refresh);
-router.post('/forgot-password', userController.forgotPassword);
-router.post('/verify-reset-code', userController.verifyResetCode);
-router.post('/reset-password',  userController.resetPassword);
+router.post('/forgot-password', authLimiter, userController.forgotPassword);
+router.post('/verify-reset-code', authLimiter, userController.verifyResetCode);
+router.post('/reset-password',  authLimiter, userController.resetPassword);
 
 // ── SUPABASE OAUTH (No token required — user isn't logged in yet) ────────────
 router.post('/auth/supabase/verify', userController.verifySupabaseToken);

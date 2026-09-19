@@ -1,7 +1,10 @@
 // src/services/pinService.js
 const pool = require('../config/db');
+const { clampInt } = require('../utils/validation');
 
 const fetchAllPublicPins = async ({ page = 1, limit = 20, search, tag_ids, pack_id } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
   const offset = (page - 1) * limit;
   const values = [];
   // Public catalog only: private (custom) pins must never surface here.
@@ -97,38 +100,6 @@ const fetchPinById = async (id) => {
   const result = await pool.query(query, [id]);
   return result.rows[0];
 };
-
-// Full replacement (PUT) - Keeps the strict fallback behavior
-// const modifyPin = async (id, pinData) => {
-//   const { label, price, thumbnail, img, description, is_public, pack_id } = pinData;
-
-//   const query = `
-//     UPDATE pins 
-//     SET label = $1, 
-//         price = $2, 
-//         thumbnail = $3, 
-//         img = $4, 
-//         description = $5, 
-//         is_public = $6, 
-//         pack_id = $7
-//     WHERE id = $8
-//     RETURNING *;
-//   `;
-
-//   const values = [
-//     label, 
-//     parseFloat(price), 
-//     thumbnail, 
-//     img, 
-//     description ?? null, 
-//     is_public ?? true, 
-//     pack_id ?? null,
-//     id
-//   ];
-
-//   const result = await pool.query(query, values);
-//   return result.rows[0];
-// };
 
 // FIX: New Method for Partial Updates (PATCH)
 const partialModifyPin = async (id, pinData) => {
@@ -228,12 +199,15 @@ const createCustomPins = async (files, username) => {
 // persisting anything. Counts the private "X's custom pin N" rows by prefix.
 const countCustomPinsToday = async (username) => {
   const safeName = (typeof username === 'string' && username.trim()) ? username.trim() : 'Guest';
+  // Escape LIKE metacharacters so a username containing % or _ is matched
+  // literally instead of acting as a wildcard and over-counting.
+  const escapedName = safeName.replace(/[\\%_]/g, '\\$&');
   const result = await pool.query(
     `SELECT COUNT(*)::int AS used
      FROM pins
-     WHERE description LIKE $1
+     WHERE description LIKE $1 ESCAPE '\\'
        AND created_at >= date_trunc('day', now())`,
-    [`${safeName}'s custom pin%`]
+    [`${escapedName}'s custom pin%`]
   );
   return result.rows[0].used;
 };
@@ -251,6 +225,8 @@ const fetchPinsByPackId = async (packId) => {
 
 // 7. Admin: Fetch ALL pins (including non-public)
 const fetchAllPins = async ({ page = 1, limit = 20, is_public, search } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
   const offset = (page - 1) * limit;
   const values = [];
   const conditions = [];

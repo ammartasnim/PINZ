@@ -1,4 +1,5 @@
 const commentService = require('../services/commentService');
+const { checkCommentToxicity } = require('../config/moderation');
 
 // POST /api/pins/:pinId/comments
 const addComment = async (req, res) => {
@@ -13,6 +14,16 @@ const addComment = async (req, res) => {
 
     if (!content || content.trim() === '') {
       return res.status(400).json({ status: 'fail', message: 'Comment content cannot be empty.' });
+    }
+
+    const moderation = await checkCommentToxicity(content);
+
+    if (moderation.is_flagged) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Comment rejected for violating community guidelines.',
+        reason: moderation.reason
+      });
     }
 
     const newComment = await commentService.createComment(pinId, userId, content);
@@ -32,10 +43,44 @@ const getCommentsByPin = async (req, res) => {
       return res.status(400).json({ status: 'fail', message: 'pinId is required.' });
     }
 
-    const comments = await commentService.fetchCommentsByPin(pinId);
-    return res.status(200).json({ status: 'success', results: comments.length, data: comments });
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+
+    const { rows, total } = await commentService.fetchCommentsByPin(pinId, { page, limit });
+    return res.status(200).json({
+      status: 'success',
+      results: rows.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      data: rows
+    });
   } catch (error) {
     console.error('Error in getCommentsByPin controller:', error.message);
+    return res.status(500).json({ status: 'error', message: 'Internal server error.' });
+  }
+};
+
+// GET /api/comments/admin/all (Admin only)
+const getAllComments = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const pin_id = req.query.pin_id ? parseInt(req.query.pin_id, 10) : undefined;
+
+    const { rows, total } = await commentService.fetchAllComments({ page, limit, pin_id });
+    return res.status(200).json({
+      status: 'success',
+      results: rows.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      data: rows
+    });
+  } catch (error) {
+    console.error('Error in getAllComments controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
   }
 };
@@ -50,7 +95,16 @@ const getCommentById = async (req, res) => {
       return res.status(404).json({ status: 'fail', message: 'Comment not found.' });
     }
 
-    return res.status(200).json({ status: 'success', data: comment });
+    // Public projection: never expose user_id to unauthenticated readers.
+    const publicComment = {
+      id: comment.id,
+      pin_id: comment.pin_id,
+      content: comment.content,
+      is_verified_purchase: comment.is_verified_purchase,
+      created_at: comment.created_at
+    };
+
+    return res.status(200).json({ status: 'success', data: publicComment });
   } catch (error) {
     console.error('Error in getCommentById controller:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
@@ -79,6 +133,15 @@ const editComment = async (req, res) => {
 
     if (!content || content.trim() === '') {
       return res.status(400).json({ status: 'fail', message: 'Comment content cannot be empty.' });
+    }
+
+    const moderation = await checkCommentToxicity(content);
+    if (moderation.is_flagged) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Comment rejected for violating community guidelines.',
+        reason: moderation.reason
+      });
     }
 
     const comment = await commentService.fetchCommentById(id);
@@ -127,6 +190,7 @@ const deleteComment = async (req, res) => {
 module.exports = {
   addComment,
   getCommentsByPin,
+  getAllComments,
   getCommentById,
   getMyComments,
   editComment,

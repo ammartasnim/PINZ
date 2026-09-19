@@ -71,35 +71,6 @@ const getPinById = async (req, res) => {
   }
 };
 
-// const updatePin = async (req, res) => {
-//   try {
-//     // FIX: Parse and check ID format validity
-//     const id = parseInt(req.params.id, 10);
-//     if (isNaN(id)) {
-//       return res.status(400).json({ status: 'fail', message: 'Invalid ID format. Must be an integer.' });
-//     }
-
-//     const { label, price, thumbnail, img, description, is_public, pack_id } = req.body;
-
-//     if (!label || !price || !thumbnail || !img) {
-//       return res.status(400).json({
-//         status: 'fail',
-//         message: 'Full replacement (PUT) requires: label, price, thumbnail, and img fields.'
-//       });
-//     }
-
-//     const updatedPin = await pinService.modifyPin(id, { label, price, thumbnail, img, description, is_public, pack_id });
-//     if (!updatedPin) {
-//       return res.status(404).json({ status: 'fail', message: `Update failed: Pin with ID ${id} does not exist.` });
-//     }
-
-//     return res.status(200).json({ status: 'success', data: updatedPin });
-//   } catch (error) {
-//     console.error('Error inside updatePin controller:', error.message);
-//     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
-//   }
-// };
-
 // FIX: New Controller for Partial Updates (PATCH)
 const updatePin = async (req, res) => {
   try {

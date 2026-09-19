@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const { sendLiveNotification } = require('../config/socket');
 const preferenceService = require('./notificationPreferenceService');
 const { sendOrderStatusMail } = require('./emailService');
+const { toPositiveId, clampInt } = require('../utils/validation');
 
 // Maps directly to create(type, msg, targetId?, targetUrl?)
 const createNotification = async (userId, type, message, targetId = null, targetUrl = null) => {
@@ -59,7 +60,10 @@ const maybeEmailOrderUpdate = async (order, status) => {
     console.error('[email] Failed to load preferences for order update email:', error.message);
   }
 
-  const emailAllowed = prefs ? prefs.email_on_order_update !== false : true;
+  // Opt-in only: emails fire exclusively when the user explicitly enabled
+  // them. Missing preferences, preference errors, and default-to-false rows
+  // all resolve to "no email".
+  const emailAllowed = prefs?.email_on_order_update === true;
   if (!emailAllowed) {
     console.log(`🔕 Email skipped: User ${order.user_id} disabled order update emails.`);
     return;
@@ -72,16 +76,42 @@ const maybeEmailOrderUpdate = async (order, status) => {
   }
 };
 
-const getUserNotifications = async (userId) => {
-  const query = `SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC;`;
-  const result = await pool.query(query, [userId]);
-  return result.rows;
+// Paginated notification feed for a user. Returns the requested page/slice
+// (newest first) plus the user's TOTAL and UNREAD counts so the bell badge
+// stays accurate even though the in-memory list is bounded to the latest page.
+const getUserNotifications = async (userId, { page = 1, limit = 20 } = {}) => {
+  page = clampInt(page, 1);
+  limit = clampInt(limit, 20);
+
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE is_read = FALSE)::int AS unread
+       FROM notifications
+      WHERE user_id = $1;`,
+    [userId]
+  );
+  const { total, unread } = countResult.rows[0];
+
+  const offset = (page - 1) * limit;
+  const dataResult = await pool.query(
+    `SELECT *
+       FROM notifications
+      WHERE user_id = $1
+      ORDER BY created_at DESC, id DESC
+      LIMIT $2 OFFSET $3;`,
+    [userId, limit, offset]
+  );
+
+  return { rows: dataResult.rows, total, unread };
 };
 
 // Maps to markAsRead(id)
 const markAsRead = async (id, userId) => {
+  // Non-numeric ids read as "not found" → 404, not a 500.
+  const parsedId = toPositiveId(id);
+  if (!parsedId) return null;
   const query = `UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2 RETURNING *;`;
-  const result = await pool.query(query, [id, userId]);
+  const result = await pool.query(query, [parsedId, userId]);
   return result.rows[0];
 };
 

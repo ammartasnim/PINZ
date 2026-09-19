@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { toPositiveId } = require('../utils/validation');
 
 // Create a new PinPack
 const createPack = async ({ name, description, coverImg }) => {
@@ -27,6 +28,9 @@ const getAllPacks = async () => {
 
 // Get a single pack and automatically nest all its associated pins
 const getPackById = async (id) => {
+  // Non-numeric / non-positive ids read as "not found" → 404, not a 500.
+  const parsedId = toPositiveId(id);
+  if (!parsedId) return null;
   const query = `
     SELECT p.id, p.name, p.description, p.cover_img AS "coverImg", p.created_at AS "createdAt",
            COALESCE(
@@ -44,12 +48,14 @@ const getPackById = async (id) => {
     WHERE p.id = $1
     GROUP BY p.id;
   `;
-  const result = await pool.query(query, [id]);
+  const result = await pool.query(query, [parsedId]);
   return result.rows[0];
 };
 
 // Update pack fields dynamically
 const updatePack = async (id, { name, description, coverImg }) => {
+  const parsedId = toPositiveId(id);
+  if (!parsedId) return null;
   const query = `
     UPDATE pin_packs
     SET name = COALESCE($1, name),
@@ -58,14 +64,16 @@ const updatePack = async (id, { name, description, coverImg }) => {
     WHERE id = $4
     RETURNING id, name, description, cover_img AS "coverImg";
   `;
-  const result = await pool.query(query, [name, description, coverImg, id]);
+  const result = await pool.query(query, [name, description, coverImg, parsedId]);
   return result.rows[0];
 };
 
 // Delete a pack (Associated pins will automatically have their pack_id set to NULL)
 const deletePack = async (id) => {
+  const parsedId = toPositiveId(id);
+  if (!parsedId) return false;
   const query = 'DELETE FROM pin_packs WHERE id = $1 RETURNING id;';
-  const result = await pool.query(query, [id]);
+  const result = await pool.query(query, [parsedId]);
   return result.rows.length > 0;
 };
 

@@ -1,16 +1,19 @@
 const pool = require('../config/db');
 
-// Toggle like state
+// Toggle like state atomically: INSERT … ON CONFLICT DO NOTHING. If the row
+// already existed nothing is inserted → we DELETE it (unlike). No SELECT-then-
+// decide race, and repeated clicks stay idempotent.
 const togglePinLike = async (userId, pinId) => {
-  const checkQuery = `SELECT 1 FROM pin_likes WHERE user_id = $1 AND pin_id = $2;`;
-  const checkResult = await pool.query(checkQuery, [userId, pinId]);
-  let isLiked = false;
+  const insertResult = await pool.query(
+    `INSERT INTO pin_likes (user_id, pin_id) VALUES ($1, $2)
+     ON CONFLICT (user_id, pin_id) DO NOTHING
+     RETURNING 1;`,
+    [userId, pinId]
+  );
 
-  if (checkResult.rows.length > 0) {
+  const isLiked = insertResult.rows.length > 0;
+  if (!isLiked) {
     await pool.query(`DELETE FROM pin_likes WHERE user_id = $1 AND pin_id = $2;`, [userId, pinId]);
-  } else {
-    await pool.query(`INSERT INTO pin_likes (user_id, pin_id) VALUES ($1, $2);`, [userId, pinId]);
-    isLiked = true;
   }
 
   const countResult = await pool.query(`SELECT COUNT(*) FROM pin_likes WHERE pin_id = $1;`, [pinId]);
