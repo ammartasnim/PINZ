@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import XPToast from '../components/XPToast';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 
 const ResetPassword = () => {
   const { token } = useParams();

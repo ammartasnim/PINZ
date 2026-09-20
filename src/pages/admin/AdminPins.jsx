@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getAllPinsAdmin } from '../../api/adminApi';
 import { deletePin } from '../../api/pinApi';
 import Pagination from '../../components/Pagination';
-import pinIcon from '../../assets/pin icon.png';
+import pinIcon from '../../assets/pin_icon.png';
 
 const LIMIT = 20;
 

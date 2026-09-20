@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
-import startupBg from '../assets/startup background.jpg';
+import startupBg from '../assets/startup_background.jpg';
 import offBtn1 from '../assets/off_btn1.png';
-import offBtn2 from '../assets/off btn 2.png';
-import offBtn3 from '../assets/off btn 3.png';
-import titleImg from '../assets/windowsxp title w line.png';
-import startupPfp from '../assets/startup pfp.png';
+import offBtn2 from '../assets/off_btn_2.png';
+import offBtn3 from '../assets/off_btn_3.png';
+import titleImg from '../assets/windowsxp_title_w_line.png';
+import startupPfp from '../assets/startup_pfp.png';
 
 const Landing = () => {
   const { user, loading, logout } = useAuth();

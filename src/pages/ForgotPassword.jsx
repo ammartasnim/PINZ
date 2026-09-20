@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { verifyResetCode } from '../api/userApi';
 import XPToast from '../components/XPToast';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');

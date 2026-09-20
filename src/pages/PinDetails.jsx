@@ -10,7 +10,7 @@ import Pagination from '../components/Pagination';
 import heartsImg from '../assets/Hearts.png';
 import favoritesImg from '../assets/Favorites.png';
 import cartImg from '../assets/cart.png';
-import pinIcon from '../assets/pin icon.png';
+import pinIcon from '../assets/pin_icon.png';
 
 const PinDetails = () => {
   const { id } = useParams();

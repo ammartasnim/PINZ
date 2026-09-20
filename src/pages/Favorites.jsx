@@ -6,7 +6,7 @@ import * as pinApi from '../api/pinApi';
 import { goBackSafe } from '../utils/navigation';
 import { useCart } from '../context/CartContext';
 import XPToast from '../components/XPToast';
-import favIcon from '../assets/Internet Hearts.png';
+import favIcon from '../assets/Internet_Hearts.png';
 
 const LIMIT = 20;
 

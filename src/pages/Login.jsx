@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
 import XPToast from '../components/XPToast';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 import supabase from '../lib/supabase';
 
 const GoogleIcon = () => (

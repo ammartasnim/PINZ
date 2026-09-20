@@ -4,8 +4,8 @@ import { useNotifications } from '../context/NotificationContext';
 import Pagination from '../components/Pagination';
 import * as notifApi from '../api/notificationApi';
 import { goBackSafe } from '../utils/navigation';
-import tipImg from '../assets/Tip of the day.png';
-import settingsImg from '../assets/Additional Settings.png';
+import tipImg from '../assets/Tip_of_the_day.png';
+import settingsImg from '../assets/Additional_Settings.png';
 
 const LIMIT = 20;
 

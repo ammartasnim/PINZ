@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getAllPacks, createPack, updatePack, deletePack, getPinsByPack, assignPinsToPack, updatePin } from '../../api/pinApi';
 import { getAllPinsAdmin } from '../../api/adminApi';
-import pinIcon from '../../assets/pin icon.png';
+import pinIcon from '../../assets/pin_icon.png';
 
 const AdminPacks = () => {
   const [packs, setPacks] = useState([]);

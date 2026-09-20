@@ -1,9 +1,9 @@
-import logonSound from '../assets/sounds/Windows XP Logon Sound.mp3';
-import logoffSound from '../assets/sounds/Windows XP Logoff Sound.mp3';
-import errorSound from '../assets/sounds/Windows XP Error.mp3';
-import shutdownSound from '../assets/sounds/Windows XP Shutdown.mp3';
-import notifySound from '../assets/sounds/Windows XP Notify.mp3';
-import startupSound from '../assets/sounds/Windows XP Startup.mp3';
+import logonSound from '../assets/sounds/Windows_XP_Logon_Sound.mp3';
+import logoffSound from '../assets/sounds/Windows_XP_Logoff_Sound.mp3';
+import errorSound from '../assets/sounds/Windows_XP_Error.mp3';
+import shutdownSound from '../assets/sounds/Windows_XP_Shutdown.mp3';
+import notifySound from '../assets/sounds/Windows_XP_Notify.mp3';
+import startupSound from '../assets/sounds/Windows_XP_Startup.mp3';
 
 const soundSources = {
   logon: logonSound,

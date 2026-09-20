@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
 import API from '../api/axios';
 import supabase from '../lib/supabase';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 
 const OAuthCallback = () => {
   const { refreshUser } = useAuth();

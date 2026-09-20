@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { updateMyInfo, changeMyPassword } from '../api/userApi';
 import LocationSelector from '../components/LocationSelector';
 import XPToast from '../components/XPToast';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 import { useNavigate } from 'react-router-dom';
 import { goBackSafe } from '../utils/navigation';
 

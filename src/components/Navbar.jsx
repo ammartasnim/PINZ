@@ -5,29 +5,29 @@ import { useAudio } from '../context/AudioContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useState, useRef, useEffect } from 'react';
 import bottomBarImg from '../assets/bottom-bar.png';
-import bottomRightImg from '../assets/bottom right 2.png';
-import bottomRightOrigImg from '../assets/bottom right.png';
-import brBtnImg from '../assets/br btn.png';
-import brBtnHoveredImg from '../assets/bt btn hovered.png';
+import bottomRightImg from '../assets/bottom_right_2.png';
+import bottomRightOrigImg from '../assets/bottom_right.png';
+import brBtnImg from '../assets/br_btn.png';
+import brBtnHoveredImg from '../assets/bt_btn_hovered.png';
 import circleImg from '../assets/circle_.png';
-import circleHoveredImg from '../assets/circle hovered.png';
-import startBtnImg from '../assets/start btn.png';
-import startBtnPressedImg from '../assets/startb btn pressed.png';
+import circleHoveredImg from '../assets/circle_hovered.png';
+import startBtnImg from '../assets/start_btn.png';
+import startBtnPressedImg from '../assets/startb_btn_pressed.png';
 import TabButton from './TabButton';
 import cartImg from '../assets/cart.png';
-import dashboardIcon from '../assets/Administrative Tools.png';
-import ordersIcon from '../assets/Windows Journal.png';
-import newOrderIcon from '../assets/Add New Programs.png';
-import pinsIcon from '../assets/pin icon.png';
-import packsIcon from '../assets/Folder View.png';
-import clientsIcon from '../assets/User Accounts.png';
-import supportIcon from '../assets/OE Inbox.png';
-import soundOnImg from '../assets/sound on.png';
-import soundOffImg from '../assets/sound off.png';
+import dashboardIcon from '../assets/Administrative_Tools.png';
+import ordersIcon from '../assets/Windows_Journal.png';
+import newOrderIcon from '../assets/Add_New_Programs.png';
+import pinsIcon from '../assets/pin_icon.png';
+import packsIcon from '../assets/Folder_View.png';
+import clientsIcon from '../assets/User_Accounts.png';
+import supportIcon from '../assets/OE_Inbox.png';
+import soundOnImg from '../assets/sound_on.png';
+import soundOffImg from '../assets/sound_off.png';
 import batteryImg from '../assets/battery.png';
-import tipImg from '../assets/tip of the day.png';
+import tipImg from '../assets/Tip_of_the_day.png';
 import favoritesIcon from '../assets/Favorites.png';
-import tagsIcon from '../assets/Indexing Service.png';
+import tagsIcon from '../assets/Indexing_Service.png';
 import paymentsIcon from '../assets/Success.png';
 import aboutIcon from '../assets/Information.png';
 import powerIcon from '../assets/Power.png';
@@ -703,7 +703,7 @@ const Navbar = () => {
         </div>
 
         {/* 🛠️ CIRCLE TWEAK: right 245 default; clicking swaps bottom-right
-            image to the smaller "bottom right.png", moves the circle back
+            image to the smaller "bottom_right.png", moves the circle back
             to 170 and mirrors it (toggle back to revert) */}
         <div
           className="absolute top-0 bottom-0 my-auto translate-y-[2px] h-[23px] w-[23px] z-10 group"
@@ -721,7 +721,7 @@ const Navbar = () => {
 
         {/* 🛠️ TIMER TWEAK: right 54px; icons (battery + sound) sit to the left
             of the clock, evenly distributed across the 165px width of the
-            "bottom right.png" image (at its 32px display height) */}
+            "bottom_right.png" image (at its 32px display height) */}
         <div className="absolute right-[42px] top-0 bottom-0 my-auto h-fit translate-y-[2.5px] z-10 flex items-center">
           {!circleToggled && (
             <div className="flex items-center justify-evenly" style={{ width: '60px', height: '23px' }}>

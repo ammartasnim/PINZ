@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import cartImg from '../assets/cart.png';
 import favoritesImg from '../assets/Favorites.png';
 import heartsImg from '../assets/Hearts.png';
-import pinIcon from '../assets/pin icon.png';
+import pinIcon from '../assets/pin_icon.png';
 
 const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited }) => {
   return (

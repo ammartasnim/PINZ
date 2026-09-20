@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import indexingService from '../assets/Indexing Service.png';
+import indexingService from '../assets/Indexing_Service.png';
 import information from '../assets/Information.png';
-import myComputer from '../assets/My Computer.png';
-import heartsImg from '../assets/Internet Hearts.png';
-import oeInbox from '../assets/OE Inbox.png';
+import myComputer from '../assets/My_Computer.png';
+import heartsImg from '../assets/Internet_Hearts.png';
+import oeInbox from '../assets/OE_Inbox.png';
 import cartImg from '../assets/cart.png';
-import windowsJournal from '../assets/Windows Journal.png';
-import dashboardIcon from '../assets/Administrative Tools.png';
+import windowsJournal from '../assets/Windows_Journal.png';
+import dashboardIcon from '../assets/Administrative_Tools.png';
 
 const SidebarIcons = () => {
   const { user } = useAuth();

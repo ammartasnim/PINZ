@@ -7,7 +7,7 @@ import { useCart } from '../context/CartContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import XPToast from '../components/XPToast';
-import pinIcon from '../assets/pin icon.png';
+import pinIcon from '../assets/pin_icon.png';
 
 const LIMIT = 20;
 

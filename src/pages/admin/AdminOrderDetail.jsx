@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import * as orderApi from '../../api/orderApi';
 import * as paymentApi from '../../api/paymentApi';
 import XPToast from '../../components/XPToast';
-import pinIcon from '../../assets/pin icon.png';
+import pinIcon from '../../assets/pin_icon.png';
 
 const AdminOrderDetail = () => {
   const { id } = useParams();

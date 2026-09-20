@@ -4,7 +4,7 @@ import * as orderApi from '../api/orderApi';
 import Pagination from '../components/Pagination';
 import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
-import ordersIcon from '../assets/My Computer.png';
+import ordersIcon from '../assets/My_Computer.png';
 
 const LIMIT = 20;
 

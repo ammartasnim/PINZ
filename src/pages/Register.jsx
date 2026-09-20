@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import XPToast from '../components/XPToast';
-import userIcon from '../assets/My Computer.png';
+import userIcon from '../assets/My_Computer.png';
 import supabase from '../lib/supabase';
 
 const GoogleIcon = () => (

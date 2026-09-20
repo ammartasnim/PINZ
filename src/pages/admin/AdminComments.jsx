@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getAllComments, deleteComment } from '../../api/commentApi';
 import * as pinApi from '../../api/pinApi';
 import Pagination from '../../components/Pagination';
-import pinIcon from '../../assets/pin icon.png';
+import pinIcon from '../../assets/pin_icon.png';
 
 const LIMIT = 20;
 

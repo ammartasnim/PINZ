@@ -3,8 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import * as orderApi from '../api/orderApi';
 import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
-import ordersIcon from '../assets/My Computer.png';
-import pinIcon from '../assets/pin icon.png';
+import ordersIcon from '../assets/My_Computer.png';
+import pinIcon from '../assets/pin_icon.png';
 
 const OrderDetail = () => {
   const { id } = useParams();

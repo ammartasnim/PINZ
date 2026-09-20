@@ -4,7 +4,7 @@ import { createCustomPins } from '../api/pinApi';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import XPToast from '../components/XPToast';
-import pinIcon from '../assets/pin icon.png';
+import pinIcon from '../assets/pin_icon.png';
 import { UNIT_PRICE, pairPrice } from '../utils/pricing';
 
 const LIMIT = 10;

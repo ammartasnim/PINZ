@@ -1,11 +1,11 @@
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
-import dashboardIcon from '../../assets/Administrative Tools.png';
-import ordersIcon from '../../assets/Windows Journal.png';
-import newOrderIcon from '../../assets/Add New Programs.png';
-import pinsIcon from '../../assets/pin icon.png';
-import packsIcon from '../../assets/Folder View.png';
-import clientsIcon from '../../assets/User Accounts.png';
-import supportIcon from '../../assets/OE Inbox.png';
+import dashboardIcon from '../../assets/Administrative_Tools.png';
+import ordersIcon from '../../assets/Windows_Journal.png';
+import newOrderIcon from '../../assets/Add_New_Programs.png';
+import pinsIcon from '../../assets/pin_icon.png';
+import packsIcon from '../../assets/Folder_View.png';
+import clientsIcon from '../../assets/User_Accounts.png';
+import supportIcon from '../../assets/OE_Inbox.png';
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', img: dashboardIcon },

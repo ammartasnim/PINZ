@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getDashboardStats } from '../../api/adminApi';
-import newOrderIcon from '../../assets/Add New Programs.png';
-import pinsIcon from '../../assets/pin icon.png';
-import packsIcon from '../../assets/Folder View.png';
-import supportIcon from '../../assets/OE Inbox.png';
+import newOrderIcon from '../../assets/Add_New_Programs.png';
+import pinsIcon from '../../assets/pin_icon.png';
+import packsIcon from '../../assets/Folder_View.png';
+import supportIcon from '../../assets/OE_Inbox.png';
 
 const Dashboard = () => {
   const [data, setData] = useState(null);

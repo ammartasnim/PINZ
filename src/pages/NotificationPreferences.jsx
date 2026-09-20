@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import * as notifApi from '../api/notificationApi';
 import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
-import tipImg from '../assets/Tip of the day.png';
+import tipImg from '../assets/Tip_of_the_day.png';
 
 const defaultPrefs = {
   email_on_order_update: false,

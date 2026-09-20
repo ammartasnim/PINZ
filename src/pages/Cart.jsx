@@ -3,7 +3,7 @@ import { useCart } from '../context/CartContext';
 import { goBackSafe } from '../utils/navigation';
 import { pairPrice } from '../utils/pricing';
 import cartImg from '../assets/cart.png';
-import pinIcon from '../assets/pin icon.png';
+import pinIcon from '../assets/pin_icon.png';
 
 const Cart = () => {
   const { cartItems, cartCount, cartTotal, updateQuantity, removeFromCart, loading } = useCart();

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as contactApi from '../api/contactApi';
-import contactIcon from '../assets/OE Inbox.png';
+import contactIcon from '../assets/OE_Inbox.png';
 import { useNavigate } from 'react-router-dom';
 import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
