@@ -155,7 +155,7 @@ const removePin = async (id) => {
 // 6b. Bulk-create custom pins from client uploads (shopping-cart flow).
 // Each uploaded image becomes one pin, auto-named "Custom Pin {id}", priced
 // at the standard unit price and kept private (is_public = false) so they
-// never clutter the public catalog. Images are isolated in uploads/custom/.
+// never clutter the public catalog. Images live in Supabase (pin-images/custom).
 const createCustomPins = async (files, username) => {
   if (!Array.isArray(files) || files.length === 0) {
     throw new Error('At least one image is required.');
@@ -168,7 +168,7 @@ const createCustomPins = async (files, username) => {
     const stamp = Date.now();
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      const url = `/uploads/custom/${file.filename}`;
+      const url = file.publicUrl;
       const tempLabel = `custom-pin-${stamp}-${i}`;
       const insertRes = await client.query(
         `INSERT INTO pins (label, price, thumbnail, img, is_public, description)

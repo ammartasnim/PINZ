@@ -3,8 +3,8 @@ const axios = require('axios');
 const FormData = require('form-data');
 
 // Stream each Multer in-memory buffer to a Sightengine moderation workflow and
-// reject the request if the workflow returns "reject". Every upload only touches
-// disk (via the controller's storageService) AFTER every file has passed.
+// reject the request if the workflow returns "reject". Every upload only reaches
+// Supabase (via the controller) AFTER every file has passed.
 const moderateCustomImages = async (req, res, next) => {
   const files = req.files || [];
   if (files.length === 0) {

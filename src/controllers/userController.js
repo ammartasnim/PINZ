@@ -6,11 +6,16 @@ const supabaseAuthService = require('../services/supabaseAuthService');
 const jwt = require('jsonwebtoken');
 
 // ── COOKIE OPTIONS ────────────────────────────────────────────────────────────
+// Production runs cross-site (frontend on Vercel, backend on Render), so the
+// browser only sends the auth cookies if they're SameSite=None + Secure. In
+// dev both origins are on localhost, where Lax + insecure works fine.
+const isProduction = process.env.NODE_ENV === 'production';
+
 // Access token: short-lived, sent on every request.
 const accessCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
   maxAge: 15 * 60 * 1000, // 15 minutes
 };
  
@@ -21,8 +26,8 @@ const accessCookieOptions = {
 // a malicious script making requests (CSRF-adjacent defense in depth).
 const refreshCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days, matches REFRESH_TOKEN_EXPIRY_DAYS
   path: '/api/users',
 };
@@ -102,8 +107,8 @@ const refresh = async (req, res) => {
         }
       }
  
-      res.clearCookie('token', { path: '/' });
-      res.clearCookie('refreshToken', { path: '/api/users' });
+      res.clearCookie('token', accessCookieOptions);
+      res.clearCookie('refreshToken', refreshCookieOptions);
       return res.status(401).json({
         status: 'fail',
         message: 'Session expired or invalid. Please log in again.'
@@ -149,8 +154,8 @@ const logout = async (req, res) => {
     // Don't block logout on this — clear cookies regardless
   }
  
-  res.clearCookie('token', { path: '/' });
-  res.clearCookie('refreshToken', { path: '/api/users' });
+  res.clearCookie('token', accessCookieOptions);
+  res.clearCookie('refreshToken', refreshCookieOptions);
  
   return res.status(200).json({
     status: 'success',
@@ -293,8 +298,8 @@ const deleteAccount = async (req, res) => {
       return res.status(404).json({ status: 'fail', message: 'User not found.' });
     }
 
-    res.clearCookie('token', { path: '/' });
-    res.clearCookie('refreshToken', { path: '/api/users' });
+    res.clearCookie('token', accessCookieOptions);
+    res.clearCookie('refreshToken', refreshCookieOptions);
 
     return res.status(200).json({
       status: 'success',

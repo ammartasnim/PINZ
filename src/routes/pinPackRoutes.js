@@ -1,21 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const pinPackController = require('../controllers/pinPackController');
 const { authenticate, restrictTo } = require('../middleware/auth'); // Adjust path to your setup
 
-// ── MULTER SETUP FOR PACK COVERS ─────────────────────────────────────────────
-const coverStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(__dirname, '..', 'uploads', 'covers');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => cb(null, `cover-${Date.now()}${path.extname(file.originalname)}`)
-});
-const uploadPackCover = multer({ storage: coverStorage });
+// ── SHARED MEMORY UPLOADER FOR PACK COVERS ───────────────────────────────────
+// Covers are captured in memory and uploaded to Supabase by the controller.
+const { memoryUpload } = require('../utils/upload');
+const uploadPackCover = memoryUpload({ files: 1 });
 
 // Public browsing routes
 router.get('/', pinPackController.getAllPacks);

@@ -1,6 +1,7 @@
 // src/services/paymentService.js
 const pool = require('../config/db');
 const { clampInt } = require('../utils/validation');
+const { createSignedUrls } = require('../utils/uploadToSupabase');
 
 // ── DB METHODS (your originals, unchanged except the dead-code cleanup) ──────
 
@@ -118,7 +119,14 @@ const fetchAllPayments = async ({ page = 1, limit = 20, payment_status } = {}) =
     LIMIT $${paramCount + 1} OFFSET $${paramCount + 2};
   `;
   const result = await pool.query(dataQuery, [...values, limit, offset]);
-  return { rows: result.rows, total };
+  const rows = result.rows;
+  // Attach short-lived signed URLs for private-bucket proof keys (legacy
+  // "/uploads/..." values are left as-is and simply get no proofUrl).
+  const urlMap = await createSignedUrls(rows.map((r) => r.proof));
+  for (const row of rows) {
+    row.proofUrl = row.proof ? (urlMap.get(row.proof) ?? null) : null;
+  }
+  return { rows, total };
 };
 
 module.exports = {

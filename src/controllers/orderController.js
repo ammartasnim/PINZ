@@ -3,6 +3,7 @@ const cartService = require('../services/cartService');
 const notificationService = require('../services/notificationService');
 const emailService = require('../services/emailService');
 const pool = require('../config/db'); // Required to pull client lists for global alerts
+const { uploadToSupabase, getPublicUrl } = require('../utils/uploadToSupabase');
 
 // POST /api/orders/checkout
 const checkout = async (req, res) => {
@@ -211,17 +212,21 @@ const adminCreateOrder = async (req, res) => {
 
     const parsedItems = typeof items === 'string' ? JSON.parse(items) : (items || []);
 
-    // Map uploaded files to custom pin items by index
+    // Map uploaded files to custom pin items by index (async: each custom image
+    // is uploaded to Supabase and its public URL stored on the item).
     const files = req.files || [];
-    const itemsWithImages = parsedItems.map((item, idx) => {
+    const itemsWithImages = [];
+    for (let idx = 0; idx < parsedItems.length; idx++) {
+      const item = parsedItems[idx];
       if (item.type === 'custom') {
         const file = files.find((f) => f.fieldname === `itemImage_${idx}`);
         if (file) {
-          item.thumbnail = `/uploads/custom/${file.filename}`;
+          const key = await uploadToSupabase(file, 'pin-images', 'custom');
+          item.thumbnail = getPublicUrl('pin-images', key);
         }
       }
-      return item;
-    });
+      itemsWithImages.push(item);
+    }
 
     // Find or create a GUEST user for this customer
     const userService = require('../services/userService');

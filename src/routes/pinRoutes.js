@@ -1,9 +1,6 @@
 // src/routes/pinRoutes.js
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 
 // Controllers
 const pinController = require('../controllers/pinController');
@@ -14,30 +11,11 @@ const { authenticate, restrictTo } = require('../middleware/auth');
 const { moderateCustomImages } = require('../middleware/moderateCustomImages');
 
 // ── MULTER SETUP FOR PIN IMAGES ──────────────────────────────────────────────
-const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
-const pinStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const subDir = file.fieldname === 'thumbnail' ? 'thumbnails' : 'imgs';
-    const dir = path.join(UPLOADS_DIR, subDir);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`)
-});
-const uploadPinImages = multer({ storage: pinStorage });
-
-// Dedicated multer for custom-pin uploads. Files are captured in memory
-// (never written to disk) until Sightengine moderation approves them; only then
-// does the controller persist them to uploads/custom/.
-const uploadCustomImages = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 10 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/png', 'image/jpeg', 'image/webp'];
-    if (allowed.includes(file.mimetype)) return cb(null, true);
-    cb(new Error('Invalid file type. Only PNG, JPG, JPEG and WEBP images are accepted.'));
-  },
-});
+// Shared memory-based uploader (JPEG/PNG/WEBP, 5 MB cap) — files stay in memory,
+// pass Sightengine moderation, then go to Supabase via the controller.
+const { memoryUpload } = require('../utils/upload');
+const uploadPinImages = memoryUpload();
+const uploadCustomImages = memoryUpload({ files: 10 });
 
 // Map multer upload failures to a friendly 400 JSON response (multer's default
 // error handler would otherwise fall through to a 500 HTML page).
@@ -61,7 +39,7 @@ router.get('/pack/:packId', pinController.getPinsByPack);
 // Pick your own image(s) → one "Custom Pin {id}" per image, so a shopper can
 // order personalised pins without an admin creating them first.
 // Chain: multer (memory) → Sightengine moderation → controller (saves to disk).
-// The images only touch disk (uploads/custom/) once every file has passed.
+// The images only reach Supabase (pin-images/custom) once every file has passed.
 // Daily cap: 20 images per user; guests must log in.
 router.post(
   '/custom',

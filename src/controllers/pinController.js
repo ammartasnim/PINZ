@@ -1,6 +1,6 @@
 // src/controllers/pinController.js
 const pinService = require('../services/pinService');
-const { persistCustomImages, removeCustomImages } = require('../services/storageService');
+const { uploadToSupabase, uploadManyToSupabase, getPublicUrl, removeFromSupabase } = require('../utils/uploadToSupabase');
 
 const getAllPublicPins = async (req, res) => {
   try {
@@ -27,10 +27,10 @@ const createPin = async (req, res) => {
     const { label, price, description, is_public, pack_id } = req.body;
 
     const thumbnail = req.files?.thumbnail
-      ? `/uploads/thumbnails/${req.files.thumbnail[0].filename}`
+      ? getPublicUrl('pin-images', await uploadToSupabase(req.files.thumbnail[0], 'pin-images', 'thumbnails'))
       : req.body.thumbnail;
     const img = req.files?.img
-      ? `/uploads/imgs/${req.files.img[0].filename}`
+      ? getPublicUrl('pin-images', await uploadToSupabase(req.files.img[0], 'pin-images', 'imgs'))
       : req.body.img;
 
     if (!label || !price || !thumbnail || !img) {
@@ -82,10 +82,10 @@ const updatePin = async (req, res) => {
     // Build update payload from text fields + uploaded files
     const payload = { ...req.body };
     if (req.files?.thumbnail) {
-      payload.thumbnail = `/uploads/thumbnails/${req.files.thumbnail[0].filename}`;
+      payload.thumbnail = getPublicUrl('pin-images', await uploadToSupabase(req.files.thumbnail[0], 'pin-images', 'thumbnails'));
     }
     if (req.files?.img) {
-      payload.img = `/uploads/imgs/${req.files.img[0].filename}`;
+      payload.img = getPublicUrl('pin-images', await uploadToSupabase(req.files.img[0], 'pin-images', 'imgs'));
     }
 
     if (Object.keys(payload).length === 0) {
@@ -176,10 +176,11 @@ const getAllPins = async (req, res) => {
 // No label/price from the client: each image becomes a "Custom Pin {id}" at the
 // standard 3 TND unit price, kept private. The client then adds them to a cart.
 // Images arrive in memory and have already passed Sightengine moderation by this
-// point; here we enforce the daily quota and then persist them to uploads/custom/.
+// point; here we enforce the daily quota and then upload them to Supabase.
 const DAILY_CUSTOM_PIN_LIMIT = 20;
 
 const createCustomPins = async (req, res) => {
+  let uploadedKeys = [];
   try {
     const files = req.files || [];
     if (files.length === 0) {
@@ -197,13 +198,17 @@ const createCustomPins = async (req, res) => {
       });
     }
 
-    await persistCustomImages(files);
+    // Upload the moderated buffers to Supabase, then pass the public URLs to the service.
+    uploadedKeys = await uploadManyToSupabase(files, 'pin-images', 'custom');
+    files.forEach((file, i) => {
+      file.publicUrl = getPublicUrl('pin-images', uploadedKeys[i]);
+    });
 
     const pins = await pinService.createCustomPins(files, username);
     return res.status(201).json({ status: 'success', data: pins });
   } catch (error) {
     console.error('Error inside createCustomPins controller:', error.message);
-    await removeCustomImages(req.files || []).catch(() => {});
+    await removeFromSupabase('pin-images', uploadedKeys).catch(() => {});
     return res.status(500).json({ status: 'error', message: 'Internal server error occurred.' });
   }
 };

@@ -2,6 +2,7 @@
 const paymentService = require('../services/paymentService');
 const orderService = require('../services/orderService');
 const notificationService = require('../services/notificationService');
+const { uploadToSupabase, createSignedProofUrl } = require('../utils/uploadToSupabase');
 
 // ── MISSING METHODS YOU FLAGGED ───────────────────────────────────────────────
 
@@ -87,7 +88,10 @@ const getPaymentByOrder = async (req, res) => {
       return res.status(404).json({ status: 'fail', message: 'No payment record found for this order.' });
     }
 
-    return res.status(200).json({ status: 'success', data: payment });
+    return res.status(200).json({
+      status: 'success',
+      data: { ...payment, proofUrl: await createSignedProofUrl(payment.proof) },
+    });
   } catch (error) {
     console.error('Error in getPaymentByOrder:', error.message);
     return res.status(500).json({ status: 'error', message: 'Internal server error.' });
@@ -108,8 +112,9 @@ const attachProof = async (req, res) => {
       return res.status(400).json({ status: 'fail', message: 'Please attach a payment receipt image file.' });
     }
 
-    const proofUrl = `/uploads/proofs/${req.file.filename}`;
-    const updatedPayment = await paymentService.saveProofImage(orderId, proofUrl);
+    // Upload to the private bucket (no public URL) and store the storage key.
+    const key = await uploadToSupabase(req.file, 'payment-verifications', 'proofs');
+    const updatedPayment = await paymentService.saveProofImage(orderId, key);
 
     if (!updatedPayment) {
       return res.status(404).json({ status: 'fail', message: 'Payment record assignment not found.' });
@@ -118,7 +123,7 @@ const attachProof = async (req, res) => {
     return res.status(200).json({
       status: 'success',
       message: 'Receipt uploaded successfully! Awaiting admin verification.',
-      data: updatedPayment
+      data: { ...updatedPayment, proofUrl: await createSignedProofUrl(key) },
     });
   } catch (error) {
     console.error('Error in attachProof:', error.message);

@@ -1,35 +1,13 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 
 const paymentController = require('../controllers/paymentController');
 const { authenticate, restrictTo } = require('../middleware/auth');
 
-const uploadDir = path.join(__dirname, '..', 'uploads', 'proofs');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true }); // Automatically creates 'uploads' and 'proofs' if missing
-}
-
-// Setup file storage configuration for D17 Screenshots
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => cb(null, `proof-${Date.now()}${path.extname(file.originalname)}`)
-});
-
-// Only accept image uploads that match the pin-upload policy, capped at 5 MB.
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/png', 'image/jpeg', 'image/webp'];
-    if (allowed.includes(file.mimetype)) return cb(null, true);
-    const error = new Error('Only PNG, JPEG, or WEBP images are allowed.');
-    error.statusCode = 400;
-    cb(error);
-  }
-});
+// Shared memory uploader (JPEG/PNG/WEBP, 5 MB cap) — proof images are uploaded
+// to the private Supabase bucket by the controller.
+const { memoryUpload } = require('../utils/upload');
+const upload = memoryUpload({ files: 1 });
 
 // Wrap multer middleware so storage/filter/limit errors (which multer raises
 // as its own error type) become a clean 400 JSON response instead of an HTML

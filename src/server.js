@@ -21,6 +21,7 @@ const { commentRoutes, nestedCommentRoutes } = require('./routes/commentRoutes')
 const notificationRoutes = require('./routes/notificationRoutes');
 const contactEntryRoutes = require('./routes/contactEntryRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const { ensureStorageBuckets } = require('./utils/uploadToSupabase');
 
 dotenv.config();
 
@@ -30,8 +31,12 @@ initSocket(server);
 
 
 // Middleware configuration
+const corsOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 app.use(cors({
-  origin: process.env.FRONTEND_URL, // exact origin, not '*'
+  origin: corsOrigins,
   credentials: true,
 }));
 app.use(express.json()); // Allows parsing incoming JSON payloads
@@ -53,7 +58,11 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+// Local disk uploads are retired in production (everything lives in Supabase
+// Storage now). Keep the mount only for local dev files (e.g. seed script).
+if (process.env.NODE_ENV !== 'production') {
+  app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+}
 
 // Base Sanity Check Route
 app.get('/api/health', async (req, res) => {
@@ -71,6 +80,14 @@ app.get('/api/health', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`🚀 Server running dynamically on port ${PORT}`);
-});
+
+// Provision the Storage buckets (idempotent) before accepting traffic so upload
+// routes can't silently fail later.
+ensureStorageBuckets()
+  .then(() => server.listen(PORT, () => {
+    console.log(`🚀 Server running dynamically on port ${PORT}`);
+  }))
+  .catch((error) => {
+    console.error('Fatal: could not provision Supabase Storage buckets.', error.message);
+    process.exit(1);
+  });

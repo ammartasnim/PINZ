@@ -1,10 +1,11 @@
 const pinPackService = require('../services/pinPackService');
+const { uploadToSupabase, getPublicUrl } = require('../utils/uploadToSupabase');
 
 const createPack = async (req, res) => {
   try {
     const { name, description } = req.body;
     const coverImg = req.file
-      ? `/uploads/covers/${req.file.filename}`
+      ? getPublicUrl('pin-images', await uploadToSupabase(req.file, 'pin-images', 'covers'))
       : req.body.coverImg || null;
 
     if (!name) {
@@ -48,7 +49,7 @@ const getPackById = async (req, res) => {
 const updatePack = async (req, res) => {
   try {
     const coverImg = req.file
-      ? `/uploads/covers/${req.file.filename}`
+      ? getPublicUrl('pin-images', await uploadToSupabase(req.file, 'pin-images', 'covers'))
       : req.body.coverImg;
 
     const updateBody = {
