@@ -4,6 +4,7 @@ import { getAllPinsAdmin } from '../../api/adminApi';
 import { deletePin } from '../../api/pinApi';
 import Pagination from '../../components/Pagination';
 import pinIcon from '../../assets/pin_icon.png';
+import assetUrl from '../../lib/assetUrl';
 
 const LIMIT = 20;
 
@@ -112,7 +113,7 @@ const AdminPins = () => {
                       style={{ background: '#ffffff', border: '1px solid #7f9db9', fontSize: '16px' }}
                     >
                       {pin.thumbnail ? (
-                        <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+                        <img src={assetUrl(pin.thumbnail)} alt={pin.label} className="w-full h-full object-cover block" />
                       ) : (
                         <img src={pinIcon} alt={pin.label} className="w-5 h-5" />
                       )}

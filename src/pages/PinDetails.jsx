@@ -11,6 +11,7 @@ import heartsImg from '../assets/Hearts.png';
 import favoritesImg from '../assets/Favorites.png';
 import cartImg from '../assets/cart.png';
 import pinIcon from '../assets/pin_icon.png';
+import assetUrl from '../lib/assetUrl';
 
 const PinDetails = () => {
   const { id } = useParams();
@@ -334,7 +335,7 @@ const PinDetails = () => {
               <div className="w-60 min-h-60 self-stretch flex items-center justify-center overflow-hidden bg-white border border-gray-400">
                 {pin.thumbnail ? (
                   <img 
-                    src={pin.thumbnail} 
+                    src={assetUrl(pin.thumbnail)} 
                     alt={pin.label} 
                     className="w-full h-full object-cover block" 
                   />

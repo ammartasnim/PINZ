@@ -5,6 +5,7 @@ import { goBackSafe } from '../utils/navigation';
 import XPToast from '../components/XPToast';
 import ordersIcon from '../assets/My_Computer.png';
 import pinIcon from '../assets/pin_icon.png';
+import assetUrl from '../lib/assetUrl';
 
 const OrderDetail = () => {
   const { id } = useParams();
@@ -143,7 +144,7 @@ const OrderDetail = () => {
                           style={{ border: '1px solid #7f9db9' }}
                         >
                           {item.thumbnail ? (
-                            <img src={item.thumbnail} alt={item.pin_label} className="w-full h-full object-cover block" />
+                            <img src={assetUrl(item.thumbnail)} alt={item.pin_label} className="w-full h-full object-cover block" />
                           ) : (
                             <img src={pinIcon} alt={item.pin_label} className="w-6 h-6" />
                           )}

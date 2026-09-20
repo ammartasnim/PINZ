@@ -4,6 +4,7 @@ import { goBackSafe } from '../utils/navigation';
 import { pairPrice } from '../utils/pricing';
 import cartImg from '../assets/cart.png';
 import pinIcon from '../assets/pin_icon.png';
+import assetUrl from '../lib/assetUrl';
 
 const Cart = () => {
   const { cartItems, cartCount, cartTotal, updateQuantity, removeFromCart, loading } = useCart();
@@ -164,7 +165,7 @@ const Cart = () => {
                           }}
                         >
                           {item.thumbnail ? (
-                            <img src={item.thumbnail} alt={item.label} className="w-full h-full object-cover block" />
+                            <img src={assetUrl(item.thumbnail)} alt={item.label} className="w-full h-full object-cover block" />
                           ) : (
                             <img src={pinIcon} alt={item.label} className="w-6 h-6" />
                           )}

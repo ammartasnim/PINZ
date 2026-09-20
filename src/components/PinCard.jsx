@@ -3,6 +3,7 @@ import cartImg from '../assets/cart.png';
 import favoritesImg from '../assets/Favorites.png';
 import heartsImg from '../assets/Hearts.png';
 import pinIcon from '../assets/pin_icon.png';
+import assetUrl from '../lib/assetUrl';
 
 const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited }) => {
   return (
@@ -27,7 +28,7 @@ const PinCard = ({ pin, onLike, onFavorite, onAddToCart, isLiked, isFavorited })
           >
             {pin.thumbnail ? (
               <img 
-                src={pin.thumbnail} 
+                src={assetUrl(pin.thumbnail)} 
                 alt={pin.label} 
                 className="xp-pin-thumb w-full h-full object-cover" 
               />

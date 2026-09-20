@@ -4,6 +4,7 @@ import { getAllComments, deleteComment } from '../../api/commentApi';
 import * as pinApi from '../../api/pinApi';
 import Pagination from '../../components/Pagination';
 import pinIcon from '../../assets/pin_icon.png';
+import assetUrl from '../../lib/assetUrl';
 
 const LIMIT = 20;
 
@@ -77,7 +78,7 @@ const AdminComments = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
           <div className="w-8 h-8 flex items-center justify-center overflow-hidden" style={{ background: '#ffffff', border: '1px solid #7f9db9' }}>
             {pin.thumbnail ? (
-              <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+              <img src={assetUrl(pin.thumbnail)} alt={pin.label} className="w-full h-full object-cover block" />
             ) : (
               <img src={pinIcon} alt={pin.label} className="w-4 h-4" />
             )}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { getAllPacks, createPack, updatePack, deletePack, getPinsByPack, assignPinsToPack, updatePin } from '../../api/pinApi';
 import { getAllPinsAdmin } from '../../api/adminApi';
 import pinIcon from '../../assets/pin_icon.png';
+import assetUrl from '../../lib/assetUrl';
 
 const AdminPacks = () => {
   const [packs, setPacks] = useState([]);
@@ -175,7 +176,7 @@ const AdminPacks = () => {
               <input type="file" accept="image/*" onChange={handleCover} style={{ padding: '2px' }} />
               {(coverPreview || form.coverImg) && (
                 <div style={{ marginTop: '4px' }}>
-                  <img src={coverPreview || form.coverImg} alt="cover preview"
+                  <img src={assetUrl(coverPreview || form.coverImg)} alt="cover preview"
                     style={{ width: '64px', height: '64px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
                 </div>
               )}
@@ -199,7 +200,7 @@ const AdminPacks = () => {
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px' }}>
                   <div className="font-medium" style={{ fontSize: '11px' }}>{pack.name}</div>
                   {pack.coverImg && (
-                    <img src={pack.coverImg} alt={pack.name}
+                    <img src={assetUrl(pack.coverImg)} alt={pack.name}
                       style={{ width: '32px', height: '32px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
                   )}
                 </div>
@@ -246,7 +247,7 @@ const AdminPacks = () => {
                     <div key={pin.id} className="xp-list-item flex items-center gap-2">
                       <div style={{ width: '32px', height: '32px', background: '#fff', border: '1px solid #7f9db9', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontSize: '14px' }}>
                         {pin.thumbnail ? (
-                          <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+                          <img src={assetUrl(pin.thumbnail)} alt={pin.label} className="w-full h-full object-cover block" />
                         ) : (
                           <img src={pinIcon} alt={pin.label} className="w-5 h-5" />
                         )}
@@ -279,7 +280,7 @@ const AdminPacks = () => {
                             onChange={() => toggleAddPin(pin.id)} />
                           <div style={{ width: '24px', height: '24px', background: '#fff', border: '1px solid #7f9db9', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                             {pin.thumbnail ? (
-                              <img src={pin.thumbnail} alt={pin.label} className="w-full h-full object-cover block" />
+                              <img src={assetUrl(pin.thumbnail)} alt={pin.label} className="w-full h-full object-cover block" />
                             ) : (
                               <img src={pinIcon} alt={pin.label} className="w-4 h-4" />
                             )}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createPin, updatePin, getAllTags, getAllPacks, getPinDetails, addTag, removeTag, getTagsByPin, createTag } from '../../api/pinApi';
 import XPToast from '../../components/XPToast';
+import assetUrl from '../../lib/assetUrl';
 
 const CreatePin = () => {
   const { id } = useParams();
@@ -199,7 +200,7 @@ const CreatePin = () => {
               <input type="file" ref={imgRef} accept="image/*" onChange={handleImg} style={{ padding: '2px' }} />
               {(imgPreview || existingImg) && (
                 <div style={{ marginTop: '4px' }}>
-                  <img src={imgPreview || existingImg} alt="full preview"
+                  <img src={assetUrl(imgPreview || existingImg)} alt="full preview"
                     style={{ width: '96px', height: '96px', objectFit: 'cover', border: '1px solid #aca899', background: '#fff' }} />
                 </div>
               )}

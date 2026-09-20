@@ -4,6 +4,7 @@ import * as orderApi from '../../api/orderApi';
 import * as paymentApi from '../../api/paymentApi';
 import XPToast from '../../components/XPToast';
 import pinIcon from '../../assets/pin_icon.png';
+import assetUrl from '../../lib/assetUrl';
 
 const AdminOrderDetail = () => {
   const { id } = useParams();
@@ -126,7 +127,7 @@ const AdminOrderDetail = () => {
                     style={{ background: '#ffffff', border: '1px solid #7f9db9', fontSize: '16px' }}
                   >
                     {item.thumbnail ? (
-                      <img src={item.thumbnail} alt={item.pin_label} className="w-full h-full object-cover block" />
+                      <img src={assetUrl(item.thumbnail)} alt={item.pin_label} className="w-full h-full object-cover block" />
                     ) : (
                       <img src={pinIcon} alt={item.pin_label} className="w-5 h-5" />
                     )}
@@ -174,10 +175,10 @@ const AdminOrderDetail = () => {
               <span style={infoLabel}>Method:</span><span>{payment.payment_method}</span>
               <span style={infoLabel}>Status:</span><b className={paymentStatusClass(payment.payment_status)}>{payment.payment_status}</b>
               <span style={infoLabel}>Amount:</span><span>{Number(payment.amount).toFixed(2)} TND</span>
-              {payment.proof && (
+              {(payment.proof || payment.proofUrl) && (
                 <>
                   <span style={infoLabel}>Proof:</span>
-                  <a href={payment.proof} target="_blank" rel="noopener noreferrer">View receipt</a>
+                  <a href={payment.proofUrl || assetUrl(payment.proof)} target="_blank" rel="noopener noreferrer">View receipt</a>
                 </>
               )}
               {payment.payment_status === 'PENDING' && (

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getAllPaymentsAdmin } from '../../api/adminApi';
 import { approveManualPayment } from '../../api/paymentApi';
 import Pagination from '../../components/Pagination';
+import assetUrl from '../../lib/assetUrl';
 
 const LIMIT = 20;
 
@@ -100,8 +101,8 @@ const AdminPayments = () => {
                     </span>
                   </td>
                   <td>
-                    {p.proof ? (
-                      <a href={p.proof} target="_blank" rel="noopener noreferrer">View</a>
+                    {(p.proof || p.proofUrl) ? (
+                      <a href={p.proofUrl || assetUrl(p.proof)} target="_blank" rel="noopener noreferrer">View</a>
                     ) : (
                       <span style={{ color: '#808080' }}>-</span>
                     )}
