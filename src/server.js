@@ -58,11 +58,9 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact', contactEntryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-// Local disk uploads are retired in production (everything lives in Supabase
-// Storage now). Keep the mount only for local dev files (e.g. seed script).
-if (process.env.NODE_ENV !== 'production') {
-  app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
-}
+// Serve uploaded files from local disk. Used by the local storage driver
+// (STORAGE_DRIVER=local); harmless to keep mounted when using Supabase too.
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Base Sanity Check Route
 app.get('/api/health', async (req, res) => {
@@ -81,13 +79,13 @@ app.get('/api/health', async (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-// Provision the Storage buckets (idempotent) before accepting traffic so upload
-// routes can't silently fail later.
+// Prepare storage (local dirs or Supabase buckets) before accepting traffic so
+// upload routes can't silently fail later.
 ensureStorageBuckets()
   .then(() => server.listen(PORT, () => {
     console.log(`🚀 Server running dynamically on port ${PORT}`);
   }))
   .catch((error) => {
-    console.error('Fatal: could not provision Supabase Storage buckets.', error.message);
+    console.error('Fatal: could not prepare upload storage.', error.message);
     process.exit(1);
   });
