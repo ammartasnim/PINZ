@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Story — Windows XP Presentation</title>
+  <style>
+    @font-face { font-family: "PerfectDOS"; src: url("./src/assets/Perfect_DOS_VGA_437_Win.ttf") format("truetype"); }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { font-family: Tahoma, "Trebuchet MS", sans-serif; background: #1f80b7 url("./src/assets/windowsxpbackground.jpg") center / cover no-repeat; }
+    button { font: inherit; }
+
+    :root { --blue: #225dca; --light-blue: #dcecff; --desk-green: #66a88c; }
+    .desktop { position: fixed; inset: 0 0 30px 0; }
+
+    .desktop-icons { position: absolute; left: 10px; top: 12px; z-index: 4; display: grid; gap: 10px; }
+    .desktop-icon { width: 78px; min-height: 72px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; border: 1px solid transparent; color: white; text-align: center; font-size: 11px; line-height: 1.15; text-shadow: 1px 1px 2px #000; cursor: default; }
+    .desktop-icon img { width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(2px 2px 2px rgba(0,0,0,.38)); }
+    .desktop-icon.selected { background: rgba(49,106,197,.55); border-color: rgba(255,255,255,.55); }
+
+    .xp-window { position: absolute; z-index: 20; left: 50%; top: 47%; transform: translate(-50%, -50%); width: min(980px, calc(100vw - 210px)); height: min(590px, calc(100vh - 155px)); border: 1px solid #0831d9; border-radius: 8px 8px 0 0; background: #ece9d8; box-shadow: 5px 8px 22px rgba(0,0,0,.48), inset 0 0 0 1px rgba(255,255,255,.75); overflow: hidden; }
+    .title-bar { height: 30px; display: flex; align-items: center; padding: 3px 4px 3px 7px; color: white; font-size: 13px; font-weight: bold; text-shadow: 1px 1px #17489e; background: linear-gradient(180deg, rgba(255,255,255,.58), transparent 27%, transparent 72%, rgba(0,0,0,.12)), linear-gradient(90deg,#0961ca,#2377de 55%,#398fed 82%,#185db6); cursor: move; }
+    .title-icon { width: 18px; height: 18px; margin-right: 6px; }
+    .title-text { flex: 1; }
+    .window-controls { display: flex; gap: 2px; }
+    .window-control { width: 21px; height: 21px; border: 1px solid white; border-radius: 3px; padding: 0; color: white; font: bold 13px/17px Arial; background: linear-gradient(135deg,#55b6f3,#1a62b9 70%); box-shadow: inset 0 0 0 1px #225ba4; }
+    .window-control.close { width: 24px; background: linear-gradient(135deg,#efa18f,#d23b22 65%,#9a1b0e); }
+
+    .window-menu { height: 25px; display: flex; align-items: center; gap: 16px; padding: 0 9px; border-bottom: 1px solid #aaa; background: #ece9d8; color: #222; font-size: 12px; }
+    .toolbar { height: 37px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid #c2c2c2; background: linear-gradient(#fff,#ece9d8); font-size: 11px; }
+    .address-box { flex: 1; height: 23px; display: flex; align-items: center; border: 1px solid #7f9db9; background: white; color: #555; padding: 0 7px; }
+
+    .window-body { height: calc(100% - 92px); display: grid; grid-template-columns: 178px 1fr; background: white; }
+    .explorer-sidebar { padding: 15px 10px; border-right: 1px solid #b8cae8; background: linear-gradient(180deg,#7ba2e7 0,#c9daf5 38%,#edf4fc 100%); }
+    .sidebar-title { color: #215dc6; font-size: 14px; font-weight: bold; margin: 5px 4px 10px; }
+    .folder-link { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 6px; color: #214b8c; font-size: 12px; border: 1px solid transparent; cursor: default; }
+    .folder-link img { width: 25px; height: 25px; }
+    .folder-link.active { border-color: #9bb9df; background: rgba(255,255,255,.58); }
+
+    .slide-area { position: relative; overflow: hidden; background: #f7f9fc; }
+    .slide { position: absolute; inset: 0; display: none; grid-template-columns: 48% 52%; opacity: 0; }
+    .slide.active { display: grid; animation: reveal .28s ease-out forwards; }
+    @keyframes reveal { to { opacity: 1; } }
+
+    .slide-copy { display: flex; flex-direction: column; justify-content: center; padding: 42px 36px 54px 44px; }
+    .slide-label { margin-bottom: 10px; color: #5f78a7; font-size: 12px; font-weight: bold; letter-spacing: 1.4px; text-transform: uppercase; }
+    .slide h1 { margin: 0 0 16px; color: #1f4d91; font-size: clamp(30px,4vw,48px); line-height: 1.02; letter-spacing: -1.5px; }
+    .slide h2 { margin: 0 0 14px; color: #1f4d91; font-size: clamp(24px,3vw,38px); line-height: 1.05; }
+    .slide p { margin: 7px 0; color: #3a414b; font-size: clamp(12px,1.35vw,16px); line-height: 1.55; }
+    .accent { color: #c36a52; font-weight: bold; }
+
+    .slide-visual { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(135deg,#eaf3ff,#b9d3ef); }
+    .visual-card { position: relative; width: 78%; min-height: 255px; padding: 24px; border: 1px solid #9db2c8; border-radius: 3px; background: rgba(255,255,255,.94); box-shadow: 7px 8px 0 rgba(71,112,152,.15); }
+    .visual-card::before { content:""; position:absolute; left:0; right:0; top:0; height:7px; background: linear-gradient(90deg,#73aef0,#235fb7,#73aef0); }
+
+    .polaroids { position: absolute; inset: 50px 20px 35px; }
+    .polaroid { position:absolute; width: 134px; padding: 8px 8px 25px; background:#fff; border:1px solid #ccc; box-shadow:4px 6px 12px rgba(0,0,0,.18); font-size:11px; color:#555; text-align:center; }
+    .polaroid:nth-child(1){left:5%;top:14%;transform:rotate(-7deg)}
+    .polaroid:nth-child(2){right:7%;top:4%;transform:rotate(6deg)}
+    .polaroid:nth-child(3){left:31%;bottom:-2%;transform:rotate(-2deg)}
+    .polaroid-art { height: 96px; display:grid; place-items:center; background:linear-gradient(145deg,#d7e8d7,#f6d8a8); font-size:42px; }
+
+    .timeline { display:flex; gap:13px; align-items:flex-start; margin-top:20px; }
+    .timeline-step { flex:1; padding:10px 8px; border-top:3px solid #70a4d9; background:#edf4fb; font-size:12px; color:#4c5a69; }
+    .timeline-step b { display:block; margin-bottom:5px; color:#225dca; }
+
+    .big-quote { max-width:560px; margin:0; font-family:Georgia,serif; font-size:clamp(24px,3vw,39px)!important; line-height:1.28!important; color:#244f89!important; }
+
+    .values-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:13px; }
+    .value { padding:10px 12px; border-left:4px solid #6e9ed1; background:#edf4fb; color:#44505d; font-size:12px; }
+    .value b { display:block; color:#225dca; margin-bottom:3px; }
+
+    .bake-icon { font-size:85px; filter:drop-shadow(4px 5px 0 rgba(0,0,0,.08)); }
+    .pin-badge { width:145px; height:145px; display:grid; place-items:center; border-radius:50%; color:white; font-size:58px; background:radial-gradient(circle at 35% 28%,#91c3ff,#3475b9 70%,#1d4f8a); box-shadow:8px 9px 0 rgba(49,82,117,.16); }
+
+    .slide-footer { position:absolute; left:44px; right:32px; bottom:19px; display:flex; align-items:center; justify-content:space-between; color:#76879a; font-size:11px; }
+    .progress { display:flex; gap:5px; }
+    .progress i { width:18px; height:4px; background:#bccad7; }
+    .progress i.on { background:#4d83c4; }
+
+    .taskbar { position:fixed; z-index:100; left:0; right:0; bottom:0; height:30px; display:flex; align-items:stretch; background:linear-gradient(180deg,rgba(255,255,255,.45),transparent 12%,transparent 80%,rgba(0,0,0,.18)),url("./src/assets/bottom-bar.png") center/cover no-repeat,linear-gradient(#1c78d1,#0b43a4); border-top:1px solid #0a2c82; }
+    .start-button { width:96px; height:30px; border:0; padding:0; background:url("./src/assets/start_btn.png") center/contain no-repeat; }
+    .start-button.open { background-image:url("./src/assets/startb_btn_pressed.png"); }
+    .taskbar-divider { width:2px; margin:4px 5px 3px; background:rgba(0,0,0,.22); border-right:1px solid rgba(255,255,255,.2); }
+    .task-tab { width:190px; height:24px; align-self:center; display:flex; align-items:center; gap:6px; border:1px solid #1451a5; border-radius:3px; padding:1px 7px; color:white; font-size:11px; background:linear-gradient(#58a7ef,#2d70cf); box-shadow:inset 1px 1px rgba(255,255,255,.4); }
+    .task-tab img { width:18px;height:18px; }
+    .tray { margin-left:auto; min-width:125px; display:flex; align-items:center; justify-content:flex-end; gap:7px; padding:0 10px; color:white; font-size:11px; background:url("./src/assets/bottom_right_2.png") center/cover no-repeat; }
+
+    .start-menu { display:none; position:fixed; z-index:90; left:3px; bottom:29px; width:390px; height:470px; overflow:hidden; border:1px solid #0831d9; border-radius:7px 7px 0 0; background:white; box-shadow:3px 3px 12px rgba(0,0,0,.5); }
+    .start-menu.open { display:block; }
+    .start-header { height:64px; display:flex; align-items:center; gap:10px; padding:8px 12px; color:white; font-size:16px; font-weight:bold; background:linear-gradient(90deg,#1a55b4,#5b9adf); }
+    .start-header img { width:46px;height:46px;border:2px solid white;border-radius:4px;background:#dfeaff; }
+    .start-body { height:350px; display:grid; grid-template-columns:1fr 1fr; }
+    .start-left,.start-right { padding:8px; }.start-right { border-left:1px solid #d0d0d0;background:#d3e5f7; }
+    .start-item { height:47px; display:flex; align-items:center; gap:9px; padding:5px 7px; color:#111;font-size:12px; }.start-item:hover{background:#316ac5;color:white}.start-item img{width:34px;height:34px}
+    .start-footer { height:56px;display:flex;align-items:center;justify-content:flex-end;padding:8px 14px;color:white;background:linear-gradient(#3c83d3,#1b56a5);font-size:11px; }
+
+    .nav-arrow { position:absolute; z-index:30; bottom:16px; width:28px; height:28px; border:1px solid #7a91af; border-radius:3px; background:linear-gradient(#fff,#cfd9e8); color:#31598f; font-size:16px; }
+    .nav-prev { right:78px }.nav-next { right:43px }
+    .nav-arrow:disabled { color:#aaa; }
+
+    @media (max-width: 760px) {
+      .xp-window { width:calc(100vw - 18px); height:calc(100vh - 95px); }
+      .window-body { grid-template-columns:92px 1fr; }.explorer-sidebar{padding:8px 4px}.sidebar-title{font-size:11px}.folder-link{font-size:9px;gap:3px}.folder-link img{width:18px;height:18px}
+      .slide { grid-template-columns:54% 46% }.slide-copy{padding:24px 18px 48px}.slide h1{font-size:28px}.slide h2{font-size:23px}.slide p{font-size:11px}.slide-footer{left:18px}
+      .desktop-icons{left:2px}.desktop-icon{width:60px;font-size:9px}.desktop-icon img{width:34px;height:34px}.visual-card{width:88%;padding:12px}.polaroid{width:90px}.polaroid-art{height:70px}.task-tab{width:145px}
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop" id="desktop">
+    <div class="desktop-icons">
+      <div class="desktop-icon" data-folder="0"><img src="./src/assets/My_Computer.png" alt=""><span>My Story</span></div>
+      <div class="desktop-icon" data-folder="1"><img src="./src/assets/Folder_View.png" alt=""><span>My Projects</span></div>
+      <div class="desktop-icon" data-folder="2"><img src="./src/assets/Favorites.png" alt=""><span>My Values</span></div>
+    </div>
+
+    <section class="xp-window" id="window">
+      <header class="title-bar" id="titleBar">
+        <img class="title-icon" src="./src/assets/pin_icon.png" alt="">
+        <span class="title-text">My Story — Windows Explorer</span>
+        <div class="window-controls"><button class="window-control" id="minimize">_</button><button class="window-control" id="maximize">□</button><button class="window-control close" id="close">×</button></div>
+      </header>
+      <nav class="window-menu"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></nav>
+      <div class="toolbar"><span>Address</span><div class="address-box">C:\Users\Me\My Story</div></div>
+
+      <div class="window-body">
+        <aside class="explorer-sidebar">
+          <div class="sidebar-title">Folders</div>
+          <div class="folder-link active" data-slide="0"><img src="./src/assets/My_Computer.png" alt="">Welcome</div>
+          <div class="folder-link" data-slide="1"><img src="./src/assets/User_Accounts.png" alt="">Growing up</div>
+          <div class="folder-link" data-slide="2"><img src="./src/assets/pin_icon.png" alt="">My business</div>
+          <div class="folder-link" data-slide="3"><img src="./src/assets/Folder_View.png" alt="">Making</div>
+          <div class="folder-link" data-slide="4"><img src="./src/assets/Hearts.png" alt="">Baking</div>
+          <div class="folder-link" data-slide="5"><img src="./src/assets/Administrative_Tools.png" alt="">Building</div>
+          <div class="folder-link" data-slide="6"><img src="./src/assets/Favorites.png" alt="">Values</div>
+        </aside>
+
+        <div class="slide-area" id="slideArea">
+          <article class="slide active" data-slide="0">
+            <div class="slide-copy">
+              <div class="slide-label">My story</div>
+              <h1>Shy at first.<br>Growing every day.</h1>
+              <p>I am a quiet person, but that does not mean I have no voice.</p>
+              <p>It means I have learned to <span class="accent">open up slowly</span>, try things, and speak when something matters.</p>
+            </div>
+            <div class="slide-visual">
+              <div class="visual-card" style="display:flex;align-items:center;justify-content:center;text-align:center">
+                <div>
+                  <div style="font-size:74px">🌱</div>
+                  <p style="font-family:Georgia,serif;font-size:22px;color:#31567a;margin:12px 0 0">Growing, but still myself</p>
+                </div>
+              </div>
+            </div>
+            <div class="slide-footer"><span>01 / 07</span><div class="progress"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="1">
+            <div class="slide-copy">
+              <div class="slide-label">Growing up</div>
+              <h2>Being shy taught me how to observe.</h2>
+              <p>As a child, I was introverted and I could find it difficult to start conversations.</p>
+              <p>Over time, I became more open to the world. I learned to take initiative, become more independent, and ask for help only after trying for myself.</p>
+              <p>Being shy did not take my confidence away. It helped me become <span class="accent">patient and observant</span>.</p>
+            </div>
+            <div class="slide-visual">
+              <div class="timeline">
+                <div class="timeline-step"><b>Then</b>Quiet and hesitant</div>
+                <div class="timeline-step"><b>Learning</b>I began to try</div>
+                <div class="timeline-step"><b>Now</b>More open, confident, and myself</div>
+              </div>
+            </div>
+            <div class="slide-footer"><span>02 / 07</span><div class="progress"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="2">
+            <div class="slide-copy">
+              <div class="slide-label">FunkyPinzz</div>
+              <h2>I built my own small business.</h2>
+              <p>I started <span class="accent">FunkyPinzz</span>, a small pin business, and later set up a stand at INSAT University.</p>
+              <p>At the stand, I sold pins and handmade clay pieces.</p>
+              <p>It gave me the chance to speak with people, share my work, and turn an idea into something real.</p>
+              <p>I may not always communicate easily at first, but when I care about something, <span class="accent">I can communicate clearly and confidently</span>.</p>
+            </div>
+            <div class="slide-visual">
+              <div style="text-align:center"><div class="pin-badge">★</div><p style="margin-top:18px;font-weight:bold;color:#31567a">FunkyPinzz<br><small>INSAT stand</small></p></div>
+            </div>
+            <div class="slide-footer"><span>03 / 07</span><div class="progress"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="3">
+            <div class="slide-copy">
+              <div class="slide-label">Details and making</div>
+              <h2>I pay attention to small things.</h2>
+              <p>I am detail-oriented. I enjoy art, crafts, and making things by hand.</p>
+              <p>Working with clay has taught me patience. One small change can completely change the final piece.</p>
+              <p>The same attention is useful when solving a problem, writing code, or checking an idea carefully.</p>
+            </div>
+            <div class="slide-visual">
+              <div class="polaroids">
+                <div class="polaroid"><div class="polaroid-art">🎨</div>My artwork</div>
+                <div class="polaroid"><div class="polaroid-art">🧩</div>Clay pieces</div>
+                <div class="polaroid"><div class="polaroid-art">🖇️</div>Creative details</div>
+              </div>
+            </div>
+            <div class="slide-footer"><span>04 / 07</span><div class="progress"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="4">
+            <div class="slide-copy">
+              <div class="slide-label">Baking</div>
+              <h2>Baking is how I show care.</h2>
+              <p>I love baking for my friends and sharing what I make with the people around me.</p>
+              <p>Baking needs <span class="accent">precision and patience</span>. It also needs a little kindness, because the purpose is to make someone happy.</p>
+              <p>For me, compassion is not only a feeling. It is something I try to show through small actions.</p>
+            </div>
+            <div class="slide-visual">
+              <div style="text-align:center"><div class="bake-icon">🧁</div><p style="color:#31567a;font-weight:bold">Made with care</p></div>
+            </div>
+            <div class="slide-footer"><span>05 / 07</span><div class="progress"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="5">
+            <div class="slide-copy">
+              <div class="slide-label">My personal project</div>
+              <h2>I turned an idea into an app.</h2>
+              <p>Running my own pin business made me curious about e-commerce and how a customer experience works.</p>
+              <p>I started building a personal app to sell my pins. It is not deployed yet, but it is being designed around <span class="accent">my own business logic</span>.</p>
+              <p>I enjoy logical puzzles too. They show my analytical side and connect with my love of creating.</p>
+              <p>I am both a creative maker and a logical problem solver.</p>
+            </div>
+            <div class="slide-visual">
+              <div class="visual-card">
+                <p style="font-weight:bold;color:#225dca;margin:0 0 12px">FunkyPinzz App</p>
+                <div style="height:34px;margin:8px 0;background:#dcecff;border-left:5px solid #79a9dd;padding:8px;font-size:12px">Browse the collection</div>
+                <div style="height:34px;margin:8px 0;background:#f7e9dc;border-left:5px solid #c79a70;padding:8px;font-size:12px">Manage my products</div>
+                <div style="height:34px;margin:8px 0;background:#e7efe5;border-left:5px solid #78a66e;padding:8px;font-size:12px">Place an order</div>
+              </div>
+            </div>
+            <div class="slide-footer"><span>06 / 07</span><div class="progress"><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div></div>
+          </article>
+
+          <article class="slide" data-slide="6">
+            <div class="slide-copy">
+              <div class="slide-label">What I value</div>
+              <h2>Quiet strength.<br>Real effort.</h2>
+              <p>I value compassion, fairness, and accountability.</p>
+              <div class="values-grid">
+                <div class="value"><b>Compassion</b>I try to support people and make their day a little better.</div>
+                <div class="value"><b>Fairness</b>I want people to be treated with respect.</div>
+                <div class="value"><b>Initiative</b>I try first and learn from the result.</div>
+                <div class="value"><b>Accountability</b>I take responsibility for my work and my mistakes.</div>
+              </div>
+            </div>
+            <div class="slide-visual">
+              <div class="visual-card" style="display:flex;align-items:center;justify-content:center"><p class="big-quote">“My work speaks for itself.”</p></div>
+            </div>
+            <div class="slide-footer"><span>07 / 07</span><div class="progress"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div></div>
+          </article>
+
+          <button class="nav-arrow nav-prev" id="prev">←</button>
+          <button class="nav-arrow nav-next" id="next">→</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="start-menu" id="startMenu">
+    <header class="start-header"><img src="./src/assets/startup_pfp.png" alt=""><span>My Story</span></header>
+    <div class="start-body">
+      <div class="start-left">
+        <div class="start-item" data-jump="0"><img src="./src/assets/My_Computer.png" alt="">Welcome</div>
+        <div class="start-item" data-jump="1"><img src="./src/assets/User_Accounts.png" alt="">Growing Up</div>
+        <div class="start-item" data-jump="2"><img src="./src/assets/pin_icon.png" alt="">FunkyPinzz</div>
+        <div class="start-item" data-jump="5"><img src="./src/assets/Administrative_Tools.png" alt="">My App</div>
+      </div>
+      <div class="start-right">
+        <div class="start-item" data-jump="3"><img src="./src/assets/Folder_View.png" alt="">My Artwork</div>
+        <div class="start-item" data-jump="4"><img src="./src/assets/Hearts.png" alt="">Baking</div>
+        <div class="start-item" data-jump="6"><img src="./src/assets/Favorites.png" alt="">My Values</div>
+      </div>
+    </div>
+    <footer class="start-footer">Use the arrow keys or Start menu to navigate</footer>
+  </div>
+
+  <footer class="taskbar">
+    <button class="start-button" id="startButton"></button><div class="taskbar-divider"></div>
+    <div class="task-tab"><img src="./src/assets/pin_icon.png" alt=""><span id="taskTitle">My Story — Welcome</span></div>
+    <div class="tray"><img src="./src/assets/sound_on.png" alt=""><img src="./src/assets/battery.png" alt=""><span id="clock">12:00 PM</span></div>
+  </footer>
+
+  <script>
+    const xpWindow = document.getElementById('window');
+    const titleBar = document.getElementById('titleBar');
+    const startButton = document.getElementById('startButton');
+    const startMenu = document.getElementById('startMenu');
+    const slides = [...document.querySelectorAll('.slide')];
+    const folders = [...document.querySelectorAll('.folder-link')];
+    const titles = ['Welcome','Growing Up','FunkyPinzz','My Artwork','Baking','My App','My Values'];
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide,i) => slide.classList.toggle('active', i === current));
+      folders.forEach((folder,i) => folder.classList.toggle('active', i === current));
+      document.getElementById('taskTitle').textContent = 'My Story — ' + titles[current];
+      document.getElementById('prev').disabled = current === 0;
+      document.getElementById('next').disabled = current === slides.length - 1;
+    }
+
+    document.getElementById('prev').addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('next').addEventListener('click', () => showSlide(current + 1));
+    folders.forEach(folder => folder.addEventListener('click', () => showSlide(Number(folder.dataset.slide))));
+    document.querySelectorAll('[data-jump]').forEach(item => item.addEventListener('click', () => { showSlide(Number(item.dataset.jump)); startMenu.classList.remove('open'); startButton.classList.remove('open'); }));
+
+    document.querySelectorAll('.desktop-icon').forEach(icon => {
+      icon.addEventListener('click', () => { document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected')); icon.classList.add('selected'); });
+      icon.addEventListener('dblclick', () => showSlide(Number(icon.dataset.folder === '0' ? 0 : icon.dataset.folder === '1' ? 2 : 6)));
+    });
+
+    startButton.addEventListener('click', () => { const open=startMenu.classList.toggle('open'); startButton.classList.toggle('open',open); });
+    document.getElementById('close').addEventListener('click', () => xpWindow.style.display='none');
+    document.getElementById('minimize').addEventListener('click', () => xpWindow.style.display='none');
+    document.getElementById('maximize').addEventListener('click', () => {
+      xpWindow.classList.toggle('maximized');
+      if (xpWindow.classList.contains('maximized')) { xpWindow.style.left='0';xpWindow.style.top='0';xpWindow.style.width='100vw';xpWindow.style.height='calc(100vh - 30px)';xpWindow.style.transform='none'; }
+      else { xpWindow.style.left='';xpWindow.style.top='';xpWindow.style.width='';xpWindow.style.height='';xpWindow.style.transform=''; }
+    });
+
+    function updateClock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+    updateClock(); setInterval(updateClock,30000);
+
+    document.addEventListener('keydown', event => { if(event.key==='ArrowRight'||event.key==='PageDown'||event.key===' ')showSlide(current+1); if(event.key==='ArrowLeft'||event.key==='PageUp')showSlide(current-1); });
+
+    let dragging=false,offsetX=0,offsetY=0;
+    titleBar.addEventListener('mousedown',event=>{if(xpWindow.classList.contains('maximized'))return;dragging=true;const rect=xpWindow.getBoundingClientRect();offsetX=event.clientX-rect.left;offsetY=event.clientY-rect.top;xpWindow.style.left=rect.left+'px';xpWindow.style.top=rect.top+'px';xpWindow.style.transform='none';});
+    document.addEventListener('mousemove',event=>{if(!dragging)return;xpWindow.style.left=Math.max(0,Math.min(window.innerWidth-100,event.clientX-offsetX))+'px';xpWindow.style.top=Math.max(0,Math.min(window.innerHeight-60,event.clientY-offsetY))+'px';});
+    document.addEventListener('mouseup',()=>dragging=false);
+    document.addEventListener('mousedown',event=>{if(!startMenu.contains(event.target)&&!startButton.contains(event.target)){startMenu.classList.remove('open');startButton.classList.remove('open')}});
+    showSlide(0);
+  </script>
+</body>
+</html>
